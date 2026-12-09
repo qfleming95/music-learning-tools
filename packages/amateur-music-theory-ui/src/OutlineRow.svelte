@@ -5,27 +5,31 @@
 
   import type { OutlineRow } from './outline';
   import { rowTypeLabels } from './outline';
+  import { getLessonDefinition } from './lessons';
+  import type { LessonProgressByCode } from './lessonProgress';
+  import LessonPreview from './LessonPreview.svelte';
   import OutlineRowComponent from './OutlineRow.svelte';
 
-  let { row, depth = 0, completedLessonCodes = [] }: {
+  let { row, depth = 0, progressByCode = {} }: {
     row: OutlineRow;
     depth?: number;
-    completedLessonCodes?: string[];
+    progressByCode?: LessonProgressByCode;
   } = $props();
   let isExpanded = $state(untrack(() => row.id === 'pitch-introduction'));
-  const isCompleted = $derived(row.type === 'lesson' && Boolean(row.code && completedLessonCodes.includes(row.code)));
+  let lesson = $derived(row.type === 'lesson' && row.available !== false && row.code
+    ? getLessonDefinition(row.code) : undefined);
+  let progress = $derived(lesson ? progressByCode[lesson.code] : undefined);
+  let isCompleted = $derived(progress?.completed ?? false);
+  let panelId = $derived('children-' + row.id);
 
   function getRowLabel(currentRow: OutlineRow): string {
+    if (currentRow.variant === 'game') return 'Game';
     const baseLabel = rowTypeLabels[currentRow.type];
     return currentRow.code ? `${baseLabel} ${currentRow.code}` : baseLabel;
   }
 
   function isCollapsible(currentRow: OutlineRow): boolean {
     return currentRow.type === 'course' && Boolean(currentRow.children?.length);
-  }
-
-  function isLessonLink(currentRow: OutlineRow): boolean {
-    return currentRow.type === 'lesson' && Boolean(currentRow.code) && currentRow.available !== false;
   }
 </script>
 
@@ -41,15 +45,30 @@
   </span>
 {/snippet}
 
-<div class="outline-row-node" style={`--outline-depth:${depth};`}>
-  {#if isLessonLink(row)}
-    <a
-      class={`outline-row-card outline-row-link row-type-${row.type}`}
-      href={`#/lesson/${row.code}`}
-      aria-label={`Open Lesson ${row.code}: ${row.title}${isCompleted ? ', completed' : ''}`}
+{#snippet chevron()}
+  <span class="outline-row-toggle" aria-hidden="true">
+    <span class="outline-row-chevron" class:is-expanded={isExpanded}></span>
+  </span>
+{/snippet}
+
+<div class="outline-row-node" class:is-game={row.variant === 'game'} style={`--outline-depth:${depth};`}>
+  {#if lesson}
+    <button
+      class="outline-row-card outline-row-disclosure row-type-lesson"
+      type="button"
+      aria-expanded={isExpanded}
+      aria-controls={panelId}
+      aria-label={`${getRowLabel(row)}: ${row.title}${isCompleted ? ', completed' : ''}`}
+      onclick={() => { isExpanded = !isExpanded; }}
     >
       {@render heading()}
-    </a>
+      {@render chevron()}
+    </button>
+    <div id={panelId} hidden={!isExpanded}>
+      {#if isExpanded}
+        <LessonPreview {lesson} {progress} isGame={row.variant === 'game'} />
+      {/if}
+    </div>
   {:else if row.type === 'lesson' && row.available === false}
     <button
       class="outline-row-card outline-row-unavailable row-type-lesson"
@@ -61,17 +80,15 @@
     </button>
   {:else if isCollapsible(row)}
     <button
-      class={`outline-row-card outline-row-course row-type-${row.type}`}
+      class="outline-row-card outline-row-disclosure row-type-course"
       type="button"
       aria-expanded={isExpanded}
       aria-label={isExpanded ? `Collapse ${row.title}` : `Expand ${row.title}`}
-      aria-controls={`children-${row.id}`}
+      aria-controls={panelId}
       onclick={() => { isExpanded = !isExpanded; }}
     >
       {@render heading()}
-      <span class="outline-row-toggle" aria-hidden="true">
-        <span class="outline-row-chevron" class:is-expanded={isExpanded}></span>
-      </span>
+      {@render chevron()}
     </button>
   {:else}
     <article class={`outline-row-card row-type-${row.type}`}>
@@ -81,7 +98,7 @@
 
   {#if row.children?.length && (!isCollapsible(row) || isExpanded)}
     <div
-      id={`children-${row.id}`}
+      id={panelId}
       class="outline-row-children"
       role="list"
       aria-label={`${row.title} child rows`}
@@ -89,7 +106,7 @@
     >
       {#each row.children as child (child.id)}
         <div class="outline-row-child" role="listitem">
-          <OutlineRowComponent row={child} depth={depth + 1} {completedLessonCodes} />
+          <OutlineRowComponent row={child} depth={depth + 1} {progressByCode} />
         </div>
       {/each}
     </div>
@@ -99,7 +116,11 @@
 <style>
   .outline-row-node {
     position: relative;
-    padding-left: calc(var(--outline-depth) * 1.15rem);
+    padding-inline-start: calc(var(--outline-depth) * 1.15rem + var(--game-indent, 0rem));
+  }
+
+  .outline-row-node.is-game {
+    --game-indent: 1rem;
   }
 
   .outline-row-card {
@@ -112,9 +133,8 @@
     box-shadow: 0 14px 32px rgba(53, 39, 23, 0.09);
   }
 
-  .outline-row-link,
   .outline-row-unavailable,
-  .outline-row-course {
+  .outline-row-disclosure {
     width: 100%;
     color: inherit;
     font: inherit;
@@ -124,7 +144,7 @@
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
-  .outline-row-course {
+  .outline-row-disclosure {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -134,12 +154,21 @@
     cursor: not-allowed;
   }
 
-  .outline-row-link:hover,
-  .outline-row-link:focus-visible,
-  .outline-row-course:hover,
-  .outline-row-course:focus-visible {
+  .outline-row-disclosure:hover,
+  .outline-row-disclosure:focus-visible,
+  .outline-row-disclosure[aria-expanded="true"].row-type-lesson {
     border-color: rgba(47, 141, 131, 0.5);
     background: rgba(230, 245, 240, 0.95);
+  }
+
+  .outline-row-node.is-game > .outline-row-card {
+    background: #f3eefb;
+    border-color: #d8cbe9;
+  }
+
+  .outline-row-node.is-game > .outline-row-card:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: #ede4f8;
+    border-color: #bda7d7;
   }
 
   .is-completed {
@@ -170,6 +199,7 @@
   }
 
   .outline-row-type {
+    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -261,8 +291,10 @@
 
   @media (max-width: 720px) {
     .outline-row-node {
-      padding-left: calc(var(--outline-depth) * 0.8rem);
+      padding-inline-start: calc(var(--outline-depth) * 0.8rem + var(--game-indent, 0rem));
     }
+
+    .outline-row-node.is-game { --game-indent: 0.65rem; }
 
     .outline-row-card {
       padding: 0.82rem 0.86rem;

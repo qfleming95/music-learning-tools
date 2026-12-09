@@ -34,7 +34,7 @@
       disabled={!canSelectStep(stepNumber)}
       onclick={() => onSelectStep?.(stepNumber)}
     >
-      <span>{stepNumber}</span>
+      <span>{step.code.split('.').at(-1)}</span>
     </button>
   {/each}
 </div>

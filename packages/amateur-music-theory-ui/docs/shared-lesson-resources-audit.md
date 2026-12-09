@@ -1,5 +1,30 @@
 # Shared lesson resources audit
 
+## Design policy for note entrances
+
+Slide every newly introduced lesson note onto the screen, including examples,
+question references, and answer feedback. Use a left-edge entrance by default
+and reuse `lessonScreenSlide` from `@mlt/lesson-kit`. Keep existing notes in
+place when they gain a label or highlight. Wait for arrival before asking the
+learner to act on the note or sounding it as an example or answer.
+
+Pause entrances with the lesson. Restore notes already visible at an Inspector
+checkpoint in place and honor reduced-motion preferences. Pointer previews
+follow the pointer, and notes in a scrolling score enter with the score.
+
+## Design policy for free placement
+
+When a question asks for a pitch alone, let the learner place it in any valid
+musical column. Check the pitch independently of that column. Preview the
+snapped note during pointer movement and submit on release. Offer column
+selection and submission by keyboard as well.
+
+Reuse `snapLessonPlacement` and `lessonOutsidePlacement` from
+`@mlt/lesson-kit` for placement geometry and gestures that start outside the
+grid. Lessons 1.2.1 and 1.3.2–1.3.4 also share the same placement controls. The
+lesson still owns pitch spelling, feedback, and whether previous answers
+stay on the grid.
+
 Date: 2026-10-01. Scope: current source for Amateur Music Theory (AMT), lesson-kit, lesson-templates, and Student Notation's note rendering. This is a source audit, not a browser appearance check. No lesson behaviour was changed for this report.
 
 ## Assessment

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { comparisonFinishActions, comparisonFinishCheckpoint } from '../src/lesson11MotionPlan';
-import { highIntroToneNotes, lowIntroToneNotes } from '../src/lesson11PitchData';
+import { highIntroToneNotes, highIntroMelody, lowIntroMelody, lowIntroColumns, lowIntroToneNotes } from '../src/lesson11PitchData';
 import { linesSpacesCues, getLinesSpacesCheckpoint } from '../src/linesSpacesCues';
 
 // Execute the scene's actual sequencing functions with audio/DOM boundaries
@@ -29,7 +29,7 @@ function finishEnvironment() {
     set gridHidden(value: boolean) { if (value) events.push('hide-grid'); },
   };
   const environment: Record<string, unknown> = {
-    comparisonFinishActions, comparisonFinishCheckpoint,
+    intervalToneWaveform: "triangle", comparisonFinishActions, comparisonFinishCheckpoint,
     section: { code: '1.1.3' }, comparisonPairs: Array(7), motion,
     settledComparisonNotes: Array.from({ length: 14 }, (_, i) => ({ id: `note-${i}`, rowIndex: i })),
     isCurrentSequence: () => valid,
@@ -84,27 +84,32 @@ test('cancelling the exit wait prevents the old celebration and next section', a
   assert.ok(!events.includes('advance'));
 });
 
-test('high notes retain the three low examples, and the shared exit contains all six', async () => {
+test('high notes retain the low melody pitches through the shared exit', async () => {
   const played: string[][] = [];
   let exited = 0;
   const environment: Record<string, unknown> = {
-    section: { code: '1.1.2' }, lowIntroToneNotes, highIntroToneNotes,
+    section: { code: '1.1.2' }, lowIntroToneNotes, highIntroToneNotes, highIntroMelody, lowIntroMelody, lowIntroColumns,
     motion: { introEntering: [], placedNotes: [] },
-    introExampleNotes: [], activeIntroExampleTone: null,
+    introExampleNotes: [], activeIntroExampleId: null,
     pitchRows: [{ hex: '#abc' }], resetY: 50,
     getRowIndexForTone: () => 0, rowCenter: () => 50,
     beginSequence: () => 1, isCurrentSequence: () => true,
     mark: () => {}, waitMs: async () => {}, tick: async () => {}, say: async () => {},
     lessonScreenSlideMs: 650,
-    playToneNoteSequence: async () => {
+    playIntroMelody: async () => {
       played.push(Array.from(environment.introExampleNotes as { toneNote: string }[], note => note.toneNote));
     },
     slideIntroNotesOut: async () => { exited = (environment.introExampleNotes as unknown[]).length; },
     startTask: async () => {},
   };
-  await sequencingFunction('startIntroSequence', environment, ['setIntroExampleNotes', 'clearIntroExampleNotes'])('low-notes');
-  assert.deepEqual(played, [lowIntroToneNotes, [...lowIntroToneNotes, ...highIntroToneNotes]]);
-  assert.equal(exited, 6);
+  await sequencingFunction('startIntroSequence', environment, ['setIntroScore', 'clearIntroExampleNotes'])('low-notes');
+  const melodyNotes = lowIntroMelody.flatMap(event => event.tone ?? []);
+  const highNotes = highIntroMelody.flatMap(event => event.tone ?? []);
+  assert.deepEqual(played, [melodyNotes, [...melodyNotes, ...highNotes]]);
+  assert.equal(exited, melodyNotes.length + highNotes.length);
+  const score = (environment.introExampleNotes as { left: string; columns: number }[]).slice(0, melodyNotes.length);
+  assert.deepEqual(Array.from(score, note => parseFloat(note.left) * 32 / 100 - note.columns / 2),
+    [0, 2, 4, 8, 9, 10, 11, 12, 14, 16, 18, 19, 20, 22, 23, 24, 26, 28]);
 });
 
 test('the two learner placements remain together until their shared exit', async () => {
@@ -153,22 +158,34 @@ test('both 1.1.1 dragging segments enter from the left, exit after playback, and
 
 function scoreEnvironment(outro = true) {
   const events: string[] = [];
+  let now = 0;
+  let origin = 0;
+  let speechAt = 0;
+  const starts: number[] = [];
+  const context = { get currentTime() { return now / 1000; } };
   let mounted = false;
   let valid = true;
   const environment: Record<string, unknown> = {
+    scoreNowMs: () => now, prepareScoreAudio: () => context, canAdvancePlayback: () => true,
+    scoreCursorAnimation: undefined, scoreScrollAnimation: undefined,
+    scorePlaybackRate: 1, introGreeting: 'Hello',
     avatarReady: false, section: { code: '1.1.4', label: 'Match the Pitch' }, isMusicalOutro: outro,
     skipScorePreludeRequested: false, resetY: 50,
     scoreTotalSlots: 4, scoreTotalColumns: 2, scorePlaybackSlotDurationMs: 100,
-    scorePlaybackEventsBySlot: new Map(Array.from({ length: 4 }, (_, slot) => [slot, [{ slot }]])),
+    scorePlaybackEventsBySlot: new Map(Array.from({ length: 4 }, (_, slot) => [slot, [{ frequency: slot, durationMs: 90 }]])),
     beginSequence: () => 1, isCurrentSequence: () => valid, mark() {},
-    clearIntroExampleNotes() {}, clearScoreHighlights() {}, stopTone() {},
+    clearIntroExampleNotes() {}, stopTone() {},
     tick: async () => { mounted = true; events.push('mounted'); },
-    waitMs: async () => {},
-    startScoreCursorAnimation: () => events.push('playback-start'),
+    waitMs: async (ms: number) => { now += ms + 5; },
+    startScoreCursorAnimation: () => { origin = now; events.push('playback-start'); },
     stopScoreCursorAnimation: () => events.push('playback-end'),
-    activateScoreEvent() {},
-    playScoreEvent: async (event: { slot: number }) => { events.push(`note:${event.slot}`); },
+    startVoice: (_context: unknown, slot: number, _duration: number, _gain: number, _token: number,
+      _wave: string, _ids: unknown, time: number) => {
+      starts.push(Math.round(time * 1000 - origin));
+      events.push(`note:${slot}`);
+    },
     speakWithLessonAvatar: (text: string, options: { wave: boolean }) => {
+      speechAt = now - origin;
       assert.equal(mounted, true, 'speech requires the mounted avatar');
       events.push(`speech:${text}:${options.wave}`);
       // Narration must not block the simultaneous score or await avatarReady.
@@ -176,7 +193,7 @@ function scoreEnvironment(outro = true) {
     },
     say: async (text: string) => { events.push(`speech:${text}`); },
   };
-  return { environment, events, cancel: () => { valid = false; } };
+  return { environment, events, starts, speechTime: () => speechAt, cancel: () => { valid = false; } };
 }
 
 test('closing goodbye starts with playback while Grammy is still entering and does not block the score', async () => {
@@ -190,10 +207,11 @@ test('closing goodbye starts with playback while Grammy is still entering and do
 });
 
 test('opening greeting retains its midpoint timing and wave', async () => {
-  const { environment, events } = scoreEnvironment(false);
+  const { environment, events, starts, speechTime } = scoreEnvironment(false);
   await sequencingFunction('playScorePreludeSequence', environment, ['sayDuringScorePrelude'])();
-  const greeting = events.indexOf('speech:Hello:true');
-  assert.ok(greeting > events.indexOf('note:1') && greeting < events.indexOf('note:2'));
+  assert.ok(events.includes('speech:Hello:true'));
+  assert.deepEqual(starts, [0, 100, 200, 300]);
+  assert.ok(speechTime() >= 200 && speechTime() < 245);
   assert.ok(!events.includes('speech:See you next time!:false'));
 });
 

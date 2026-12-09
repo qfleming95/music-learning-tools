@@ -55,34 +55,34 @@
         "globalRow": 36
       },
       {
-        "row": 37,
+        "row": 34,
         "startColumnIndex": 8,
         "endColumnIndex": 9,
         "color": "#4a90e2",
         "shape": "circle",
         "isDrum": false,
         "uuid": "uuid-1776808560606-vy02p0fq4",
-        "globalRow": 37
+        "globalRow": 34
       },
       {
-        "row": 36,
+        "row": 32,
         "startColumnIndex": 10,
         "endColumnIndex": 10,
         "color": "#4a90e2",
         "shape": "oval",
         "isDrum": false,
         "uuid": "uuid-1776808562238-97d6sjd1j",
-        "globalRow": 36
+        "globalRow": 32
       },
       {
-        "row": 32,
+        "row": 34,
         "startColumnIndex": 11,
         "endColumnIndex": 11,
         "color": "#4a90e2",
         "shape": "oval",
         "isDrum": false,
         "uuid": "uuid-1776808562998-1pl6l46xi",
-        "globalRow": 32
+        "globalRow": 34
       },
       {
         "row": 34,
@@ -187,7 +187,7 @@
       {
         "row": 34,
         "startColumnIndex": 28,
-        "endColumnIndex": 30,
+        "endColumnIndex": 31,
         "color": "#4a90e2",
         "shape": "circle",
         "isDrum": false,
@@ -197,7 +197,7 @@
       {
         "row": 49,
         "startColumnIndex": 28,
-        "endColumnIndex": 30,
+        "endColumnIndex": 31,
         "color": "#4a90e2",
         "shape": "circle",
         "isDrum": false,
@@ -207,7 +207,7 @@
       {
         "row": 41,
         "startColumnIndex": 28,
-        "endColumnIndex": 30,
+        "endColumnIndex": 31,
         "color": "#4a90e2",
         "shape": "circle",
         "isDrum": false,

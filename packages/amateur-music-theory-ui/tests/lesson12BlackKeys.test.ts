@@ -30,12 +30,15 @@ function harness(seekTarget?: string) {
   const bubbles: Array<{ text: string; upper: string; promote: boolean }> = [];
   const speechHighlights: Array<{ text: string; tone: string | null }> = [];
   const speechNoteLabels: Array<{ text: string; label: string | undefined }> = [];
+  const pointedTones: string[] = [];
+  const spoken: string[] = [];
   const context: any = {
     sequenceToken: 1, seeking: Boolean(seekTarget),
     section: { id: 'accidentals' }, activeCueId: null, activeActionId: null, isPlaying: true,
     displayNotes: [], blackKeyLabels: [], blackKeyLabelVersion: 0, resolveLegendArrival: null,
     letterLegendOnly: true, accidentalMode: {}, upperNarrationText: '', narrationText: '',
     animateSpeechPromotion: false, pianoPlayback: false, legendMidiLabelOverrides: new Map(),
+    avatarOffset: null, pointingWithLeftArm: false,
     hiddenLegendMidi: new Set(),
     displayRows: fullRowData.filter(row => row.midi! >= pianoLessonRange.minMidi && row.midi! <= pianoLessonRange.maxMidi),
     sourceRowByTone: new Map(fullRowData.map(row => [row.toneNote, row])),
@@ -54,9 +57,15 @@ function harness(seekTarget?: string) {
         if (context.pianoPlayback) pianoSounds.push(tone);
       }
     },
-    say: async (text: string) => {
+    pointLeftAlongPitchRow: (tone: string) => {
+      pointedTones.push(tone);
+      context.avatarOffset = { x: 100, y: 0 };
+      context.pointingWithLeftArm = true;
+    },
+    say: async (text: string, spokenText: string) => {
       context.narrationText = text;
       if (!context.seeking) {
+        spoken.push(spokenText);
         events.push(`speech:${text}`);
         bubbles.push({ text, upper: context.upperNarrationText, promote: context.animateSpeechPromotion });
         speechHighlights.push({ text, tone: context.getHeldBlackKeyTone() });
@@ -70,14 +79,18 @@ function harness(seekTarget?: string) {
     events.push(`arrival:${label.toneNote}:${label.text}`);
     context.blackKeyLabelArrived(label.version, context.sequenceToken);
   };
-  return { context, events, bubbles, arrive, pianoSounds, speechHighlights, speechNoteLabels };
+  return { context, events, bubbles, arrive, pianoSounds, speechHighlights, speechNoteLabels, pointedTones, spoken };
 }
 
-test('Sharps and Flats has only white-key and black-key Segments with seekable actions', () => {
+test('Sharps and Flats groups the passage into short, seekable segments', () => {
   const plan = lesson12Cues.accidentals;
-  assert.deepEqual(plan.map(cue => cue.id), ['white-keys', 'black-keys']);
-  for (const id of ['flat-names', 'sharp-names', 'two-names', 'review-directions']) assert.equal(getLesson12SeekTarget(plan, id), null);
-  for (const action of plan[1].actions!) assert.ok(getLesson12SeekTarget(plan, 'black-keys', action.id));
+  assert.deepEqual(plan.map(cue => [cue.id, cue.actions?.length]), [
+    ['white-keys', 5], ['black-keys', 6], ['black-key-names', 2],
+    ['flat-names', 3], ['sharp-names', 3], ['black-key-review', 7],
+  ]);
+  for (const cue of plan) {
+    for (const action of cue.actions!) assert.ok(getLesson12SeekTarget(plan, cue.id, action.id));
+  }
   assert.deepEqual(blackKeyIntroduction.map(note => fullRowData.find(row => row.toneNote === note)!.midi), [61, 63, 66, 68, 70]);
   const descending = blackKeyDescent.map(note => fullRowData.find(row => row.toneNote === note)!.midi!);
   assert.deepEqual(descending, [70, 68, 66, 63, 61]);
@@ -93,7 +106,7 @@ test('circles expand only for combined names; arrivals reveal labels with persis
   assert.ok(h.context.displayNotes.every((note: any) => note.widthColumns === undefined));
   assert.equal(h.context.blackKeyLabels.at(-1).text, 'A♭');
   assert.ok(h.context.displayNotes.every((note: any) => note.label === ''), 'circle labels start hidden');
-  assert.equal(h.context.activeActionId, 'flat-example', 'the A cell moves during b.9');
+  assert.equal(h.context.activeActionId, 'flat-example', 'the A cell moves during d.2');
   assert.equal(h.context.blackKeyLabels.at(-1).sourceToneNote, 'A4');
   const stadiumId = h.context.displayNotes.find((note: any) => note.toneNote === 'Ab4').id;
   assert.equal(h.context.hiddenLegendMidi.has(68), true, 'the canvas must not duplicate the animated cell background or text');
@@ -107,7 +120,7 @@ test('circles expand only for combined names; arrivals reveal labels with persis
   assert.equal(stadium.label, 'A♭', 'the sharp-label entrance retains the introduced flat name');
   assert.equal(stadium.widthColumns, undefined, 'the flat name fits inside a circle');
   assert.equal(stadium.highlighted, true);
-  assert.equal(h.context.activeActionId, 'sharp-example', 'the G cell moves during b.12');
+  assert.equal(h.context.activeActionId, 'sharp-example', 'the G cell moves during e.2');
   assert.equal(h.context.blackKeyLabels.at(-1).sourceToneNote, 'G4');
   assert.equal(h.context.getHeldBlackKeyTone(), 'Ab4', 'hold the fill while the sharp label slides in');
   h.context.isPlaying = false;
@@ -120,7 +133,7 @@ test('circles expand only for combined names; arrivals reveal labels with persis
   await flush();
   const namedStadium = h.context.displayNotes.find((note: any) => note.toneNote === 'Ab4');
   assert.equal(namedStadium.label, 'A♭/G♯');
-  assert.equal(namedStadium.widthColumns, blackKeyNoteColumns, 'b.12 introduces the first stadium');
+  assert.equal(namedStadium.widthColumns, blackKeyNoteColumns, 'e.2 introduces the first stadium');
   assert.equal(namedStadium.highlighted, true);
   assert.deepEqual(h.bubbles.find(bubble => bubble.text === blackKeySpeech.sharpDirection[0]), {
     text: blackKeySpeech.sharpDirection[0], upper: blackKeySpeech.sharpExample[0], promote: true,
@@ -134,9 +147,12 @@ test('circles expand only for combined names; arrivals reveal labels with persis
   assert.equal(h.speechNoteLabels.find(item => item.text === blackKeySpeech.flatDirection[0])?.label, 'A♭');
   assert.equal(h.speechNoteLabels.find(item => item.text === blackKeySpeech.sharpExample[0])?.label, 'A♭');
   assert.equal(h.speechNoteLabels.find(item => item.text === blackKeySpeech.sharpDirection[0])?.label, 'A♭/G♯');
+  assert.deepEqual(h.spoken.slice(-2), [blackKeySpeech.reviewIntro[1], 'B flat or ayy sharp']);
+  assert.deepEqual(h.pointedTones, ['Bb4']);
   for (const note of blackKeyDescent) {
     const sounds = h.events.filter(event => event.startsWith('play:')).length;
     assert.equal(h.context.blackKeyLabels.at(-1).toneNote, note);
+    assert.equal(h.pointedTones.at(-1), note);
     assert.equal(h.context.displayNotes.find((note: any) => note.toneNote === 'Ab4').highlighted, true);
     assert.equal(h.context.displayNotes.find((note: any) => note.toneNote === 'Ab4').label, 'A♭/G♯',
       'keep accumulated names through the descending replay');
@@ -151,7 +167,13 @@ test('circles expand only for combined names; arrivals reveal labels with persis
     assert.equal(named.widthColumns, blackKeyNoteColumns);
   }
   await passage;
-  assert.deepEqual(h.pianoSounds, [...blackKeyIntroduction, 'Ab4', 'Ab4', ...blackKeyDescent],
+  assert.deepEqual(h.pointedTones, [...blackKeyDescent]);
+  assert.deepEqual(h.spoken.slice(-5), [
+    'B flat or ayy sharp', 'ayy flat or G sharp', 'G flat or F sharp', 'E flat or D sharp', 'D flat or C sharp',
+  ]);
+  assert.equal(h.context.pointingWithLeftArm, false);
+  assert.deepEqual({ ...h.context.avatarOffset }, { x: 0, y: 0 });
+  assert.deepEqual(h.pianoSounds, [...blackKeyIntroduction, 'G4', 'Ab4', 'A4', 'Ab4', ...blackKeyDescent],
     'every introduction, naming-example, and descending note also plays on the piano');
   assert.equal(h.context.pianoPlayback, false);
   assert.equal(h.context.resolveLegendArrival, null);
@@ -173,20 +195,20 @@ test('canceling or seeking during a label entrance cannot play the old pitch', a
 });
 
 test('Inspector seeks restore earlier labels instantly and wait only for the selected arrival', async () => {
-  const h = harness('black-keys/sharp-label');
+  const h = harness('sharp-names/sharp-label');
   const passage = h.context.runBlackKeysIntroduction(1);
   await flush();
   assert.equal(h.context.seeking, false);
   assert.equal(h.context.displayNotes.length, 5);
   assert.equal(h.context.blackKeyLabels.at(-1).instant, false);
   assert.equal(h.context.blackKeyLabels.at(-1).text, 'G♯');
-  assert.equal(h.context.getHeldBlackKeyTone(), 'Ab4', 'a seek into b.11 restores the held highlight');
+  assert.equal(h.context.getHeldBlackKeyTone(), 'Ab4', 'a seek into e.1 restores the held highlight');
   assert.equal(h.context.displayNotes.find((note: any) => note.toneNote === 'Ab4').label, 'A♭',
-    'a seek into b.11 restores only the name already introduced');
+    'a seek into e.1 restores only the name already introduced');
   assert.deepEqual(h.events.filter(event => event.startsWith('play:')), []);
   h.arrive();
   await flush();
-  assert.deepEqual(h.events.filter(event => event.startsWith('play:')), ['play:Ab4']);
+  assert.deepEqual(h.events.filter(event => event.startsWith('play:')), ['play:A4', 'play:Ab4']);
   h.context.sequenceToken++;
   h.context.clearBlackKeyLabels();
   await passage;
@@ -195,7 +217,7 @@ test('Inspector seeks restore earlier labels instantly and wait only for the sel
 });
 
 test('canceling before the sharp label arrives cannot reveal its name inside the stadium note', async () => {
-  const h = harness('black-keys/sharp-label');
+  const h = harness('sharp-names/sharp-label');
   const passage = h.context.runBlackKeysIntroduction(1); await flush();
   assert.equal(h.context.displayNotes.find((note: any) => note.toneNote === 'Ab4').label, 'A♭');
   const oldVersion = h.context.blackKeyLabelVersion;
@@ -209,7 +231,7 @@ test('seeking into either explanation restores earlier names and waits for the s
     ['flat-example', blackKeySpeech.flatExample[0], '', 'A♭'],
     ['sharp-example', blackKeySpeech.sharpExample[0], 'A♭', 'A♭/G♯'],
   ]) {
-    const h = harness(`black-keys/${action}`);
+    const h = harness(`${action.startsWith('flat-') ? 'flat-names' : 'sharp-names'}/${action}`);
     let finishSpeech!: () => void;
     h.context.say = async (spoken: string) => {
       if (!h.context.seeking && spoken === text) await new Promise<void>(resolve => { finishSpeech = resolve; });
@@ -225,8 +247,11 @@ test('seeking into either explanation restores earlier names and waits for the s
 });
 
 test('seeking into the descending replay restores the previously named, filled notes', async () => {
-  const h = harness('black-keys/descend-Gb4');
-  const passage = h.context.runBlackKeysIntroduction(1); await flush();
+  const h = harness('black-key-review/descend-Gb4');
+  const passage = h.context.runBlackKeysIntroduction(1);
+  await flush();
+  await flush();
+  assert.equal(h.context.activeActionId, 'descend-Gb4');
   for (const toneNote of ['Ab4', 'Bb4']) {
     const note = h.context.displayNotes.find((note: any) => note.toneNote === toneNote);
     assert.ok(note.label.includes('/') && note.highlighted && note.widthColumns === blackKeyNoteColumns);
@@ -242,10 +267,10 @@ test('seeking into the descending replay restores the previously named, filled n
 
 test('the held fill clears when the Inspector resets or changes to another section', () => {
   const h = harness();
-  Object.assign(h.context, { activeCueId: 'black-keys', activeActionId: 'flat-example' });
+  Object.assign(h.context, { activeCueId: 'flat-names', activeActionId: 'flat-example' });
   assert.equal(h.context.getHeldBlackKeyTone(), 'Ab4');
   h.context.activeCueId = null; h.context.activeActionId = null;
   assert.equal(h.context.getHeldBlackKeyTone(), null);
-  Object.assign(h.context, { activeCueId: 'black-keys', activeActionId: 'sharp-example', section: { id: 'naming-practice' } });
+  Object.assign(h.context, { activeCueId: 'sharp-names', activeActionId: 'sharp-example', section: { id: 'naming-practice' } });
   assert.equal(h.context.getHeldBlackKeyTone(), null);
 });

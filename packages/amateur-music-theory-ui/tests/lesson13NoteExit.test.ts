@@ -31,7 +31,7 @@ function harness() {
   return state;
 }
 
-test('1.3.3 and 1.3.4 request exits after their completion', () => {
+test('1.4.3 and 1.4.4 request exits after their completion', () => {
   for (const [id, plan] of Object.entries(intervalPlans)) {
     const finish = plan.cues.find(cue => cue.id === 'finish')!.steps[0];
     assert.equal(finish.kind, 'finish');

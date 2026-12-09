@@ -9,15 +9,15 @@ const row = (tone: string) => {
   return index;
 };
 
-test('all high/low and comparison examples fit the shared A3–A5 viewport', () => {
+test('comparison examples fit the shared viewport and the intro spans both registers', () => {
   const high = row(lesson11PitchRange.high);
   const low = row(lesson11PitchRange.low);
   const midpoint = (high + low) / 2;
-  for (const tone of [...lowIntroToneNotes, ...highIntroToneNotes, ...comparisonPairs.flatMap(pair => [...pair.toneNotes])]) {
+  for (const tone of comparisonPairs.flatMap(pair => [...pair.toneNotes])) {
     assert.ok(row(tone) >= high && row(tone) <= low, `${tone} must be visible`);
   }
-  assert.ok(lowIntroToneNotes.every(tone => row(tone) > midpoint));
-  assert.ok(highIntroToneNotes.every(tone => row(tone) < midpoint));
+  assert.ok(lowIntroToneNotes.every(tone => row(tone) > midpoint && row(tone) <= row(lowIntroToneNotes[0])));
+  assert.ok(highIntroToneNotes.every(tone => row(tone) < midpoint && row(tone) >= row('C6')));
 });
 
 test('comparison revision preserves correct answer positions and gives every pair a different lower pitch', () => {

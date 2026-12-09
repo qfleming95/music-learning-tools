@@ -18,7 +18,7 @@
   import { lessonInspectorKey, type LessonInspector } from './lessonInspector.svelte';
   import type { LessonSectionProps } from './lessonScene';
   import {
-    scalePlans, diatonicPattern, createScaleNotes, scaleColumn,
+    scalePlans, diatonicPattern, scalePatternIntro, scalePatternCount, minorSecondPairs, createScaleNotes, scaleColumn,
     evaluateScalePair, remainingScalePairs, isScalePlacementCorrect, getScaleCheckpoint, getScaleSeekTarget, getScaleBubbleCheckpoint,
     type ScaleNote, type ScaleStep,
   } from './lesson14Scale';
@@ -35,10 +35,11 @@
   const buildingGrid = $derived(section.id === 'build-scale' || section.id === 'build-scale-f');
   const firstRow = $derived(fullRowData.findIndex(row => row.midi === (buildingGrid ? 77 : plan.highMidi ?? 72)));
   const continuousFinding = $derived(section.id === 'find-major-seconds');
+  const findsPairs = $derived(continuousFinding || section.id === 'find-minor-seconds');
   const lastRow = $derived(fullRowData.findIndex(row => row.midi === (openingGrid ? 48 : plan.lowMidi)));
   const rowCount = $derived(lastRow - firstRow + 1);
   const legendColumns = 6;
-  const singingConfig = { pitchHistory: [] };
+  const singingConfig = { pitchHistory: [], continuousRedraw: false };
   const voices = new Set<ReturnType<typeof createLessonPianoVoice>>();
   type Question = Extract<ScaleStep, { kind: 'find' | 'place' }>;
 
@@ -114,6 +115,17 @@
     });
   });
 
+  function noteFeedback(index: number): 'pending' | 'correct' | undefined {
+    if (selected === index) return 'pending';
+    if (section.id === 'find-minor-seconds') {
+      const minorPair = minorSecondPairs.find(pair => pair === index || pair + 1 === index);
+      if (minorPair !== undefined) return found.includes(minorPair) ? 'correct' : undefined;
+    }
+    const correct = findsPairs ? found.some(pair => pair === index || pair + 1 === index) : targetIndex === index;
+    if (buildingGrid && found[found.length - 1] === index - 1) return 'correct';
+    return correct ? 'correct' : undefined;
+  }
+
   function noteLabel(note: ScaleNote): string { return plan.hideOctaveLabels ? note.label.replace(/\d+$/, '') : note.label; }
   function rowCenter(midi: number): number { return (rowByMidi.get(midi)!.index - firstRow + 1) / (rowCount + 1) * 100; }
   function noteLeft(index: number): number { return scaleColumn(index, columns) / columns * 100; }
@@ -153,6 +165,9 @@
   async function say(text: string, token: number, valid: () => boolean = () => true): Promise<void> {
     if (!(await wait(0, token)) || !valid()) return;
     narration = text;
+    await speak(text, token);
+  }
+  async function speak(text: string, token: number): Promise<void> {
     await speakWithLessonAvatar(text.replace(/♭/g, ' flat'), { rate: 0.92, lang: 'en-CA' }).catch(error => {
       if (isCurrent(token)) inspector?.record('error', `Scale narration failed: ${String(error)}`);
     });
@@ -258,7 +273,7 @@
   }
   async function choose(index: number, token = sequence): Promise<void> {
     if (!isCurrent(token) || currentQuestion?.kind !== 'find' || answerLocked || !isPlaying) return;
-    if (continuousFinding) void playNote(notes[index], token);
+    if (findsPairs) void playNote(notes[index], token);
     if (selected === null) { selected = index; return; }
     if (selected === index) { selected = null; return; }
     const first = selected;
@@ -301,19 +316,27 @@
       currentQuestion = null; responseResolve?.(true); responseResolve = null;
     } else openQuestion(token, false);
   }
+  function advancesImmediately(index: number): boolean {
+    return index < scaleMidi.length - 1;
+  }
+
   async function submitPlacement(midi: number, column: number, token = sequence): Promise<void> {
     if (!isCurrent(token) || currentQuestion?.kind !== 'place' || answerLocked || !isPlaying) return;
     const question = currentQuestion;
     questionNarration.submit(); stopVoices(); cancelPointer(); answerLocked = true;
-    const correct = isScalePlacementCorrect(question.index, midi, column, columns, scaleMidi);
+    const correct = isScalePlacementCorrect(question.index, midi, column, columns, scaleMidi, false);
     attempt = correct ? null : { midi, column };
     if (correct) { notes = createScaleNotes(question.index + 1, 0, plan.tonic); found = [...found, question.index - 1]; }
     mark(activeCue!, correct ? 'correct' : 'retry');
     inspector?.record('input', `MIDI ${midi}, musical column ${column}: ${correct ? 'correct' : 'incorrect'}`);
-    await playNotes([notes[question.index - 1], correct ? notes[question.index] : { midi, id: 'attempt' }], token);
-    if (!isCurrent(token)) return;
-    await say(correct ? 'Correct!' : midi === scaleMidi[question.index] ? 'Use the highlighted column. Try again.' : 'Try again.', token);
-    if (!(await wait(correct ? lessonPacing.afterCorrectPlacementMs : lessonPacing.afterRetryMs, token))) return;
+    if (correct && advancesImmediately(question.index)) {
+      void playNote(notes[question.index], token);
+    } else {
+      await playNotes([notes[question.index - 1], correct ? notes[question.index] : { midi, id: 'attempt' }], token);
+      if (!isCurrent(token)) return;
+      await say(correct ? 'Correct!' : 'Try again.', token);
+      if (!(await wait(correct ? lessonPacing.afterCorrectPlacementMs : lessonPacing.afterRetryMs, token))) return;
+    }
     if (correct) { currentQuestion = null; responseResolve?.(true); responseResolve = null; }
     else openQuestion(token, false);
   }
@@ -369,7 +392,19 @@
         if (step.kind === 'pattern') { patternEntering = !patternVisible; patternVisible = true; }
         if (step.kind === 'say') {
           if (step.stackBubble) await sayStacked(step.text, token);
-          else { upperNarration = ''; departingNarration = ''; await say(step.text, token); }
+          else {
+            upperNarration = ''; departingNarration = '';
+            if (step.countPattern) {
+              if (!(await wait(0, token))) return;
+              narration = step.text;
+              await speak(scalePatternIntro, token);
+              for (const [index, count] of scalePatternCount.entries()) {
+                if (!(await wait(0, token))) return;
+                activePair = index;
+                await speak(count, token);
+              }
+            } else await say(step.text, token);
+          }
         }
         if (step.kind === 'play') {
           if (step.indices.length === 2) activePair = Math.min(...step.indices);
@@ -377,7 +412,8 @@
         }
         if (step.kind === 'find' || step.kind === 'place') {
           if (!(await questionStep(step, token, ci === cueIndex && si === stepIndex ? branch : 'normal'))) return;
-          if (!(continuousFinding && step.kind === 'find') && !(await wait(lessonPacing.betweenPlacementQuestionsMs, token))) return;
+          const advanceNow = step.kind === 'find' ? continuousFinding : advancesImmediately(step.index);
+          if (!advanceNow && !(await wait(lessonPacing.betweenPlacementQuestionsMs, token))) return;
         }
         if (step.kind === 'finish') {
           if (!(await wait(lessonPacing.afterExerciseMs, token))) return;
@@ -445,7 +481,7 @@
       untrack(() => {
         unregisterInspector?.();
         unregisterInspector = inspector?.register(plan.cues, seek);
-        void run(0, 0, 'normal', previous === '1.4.1' && section.id === 'seven-notes');
+        void run(0, 0, 'normal', previous === '2.1.1' && section.id === 'seven-notes');
       });
     }
   });
@@ -458,12 +494,7 @@
       <LessonAvatarDock character="grammy" speechText={narration} upperSpeechText={upperNarration}
         departingSpeechText={departingNarration} onSpeechDismissed={() => { departingNarration = ''; }}
         animateSpeechPromotion={animateBubblePromotion} paused={!isPlaying} {underlinedWords} anchoredStage on:ready={ready} />
-      <div class="pattern-position">
-        {#key patternVersion}
-          {#if patternVisible}<ScaleIntervalPattern activeIndex={patternActiveIndex} paused={!isPlaying} enterFromLeft={patternEntering} />{/if}
-        {/key}
-        {#if complete}<p class="hint" role="status">Lesson complete.</p>{/if}
-      </div>
+      {#if complete}<p class="hint completion" role="status">Lesson complete.</p>{/if}
     </div>
   </div>
   <div class="grid-column">
@@ -478,7 +509,8 @@
             <PitchGrid mode="singing" {fullRowData} {viewport} {cellWidth} cellHeight={layout.cellHeight} {singingConfig}
               colorMode="color" accidentalMode={{ sharp: true, flat: true }} showRightLegend={false} showOctaveLabels={!plan.hideOctaveLabels}
               showLegendLabels={true} showAccidentalLabels={false} showFrequencyLabels={false} legendMidiLabelOverrides={legendLabels}
-              {...lessonGridAppearance} showColumnGrid={false} />
+              {...lessonGridAppearance} horizontalGridTonicPitchClass={plan.tonic === 'F' ? scaleMidi[0] % 12 : undefined}
+              showColumnGrid={false} />
           </div>
           <div class="musical-overlay">
             {#if targetIndex !== null}
@@ -502,7 +534,7 @@
             {/if}
             {#each notes as note (note.id)}
               {#if currentQuestion?.kind === 'find'}
-                <button type="button" class="mlt-lesson-note scale-note selectable-note" class:selected={selected === note.index}
+                <button type="button" class="mlt-lesson-note scale-note selectable-note" data-mlt-placement={noteFeedback(note.index)}
                   use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: rowByMidi.get(note.midi)!.frequency, noteId: note.id }}
                   style:top={`${rowCenter(note.midi)}%`} style:left={`${noteLeft(note.index)}%`} style:color={rowByMidi.get(note.midi)!.hex}
                   aria-label={`Select ${noteLabel(note)}`} aria-pressed={selected === note.index} disabled={answerLocked || !isPlaying}
@@ -510,7 +542,7 @@
                   <span class="mlt-lesson-note-label">{noteLabel(note)}</span>
                 </button>
               {:else}
-                <span class="mlt-lesson-note scale-note"
+                <span class="mlt-lesson-note scale-note" data-mlt-placement={noteFeedback(note.index)}
                   use:lessonScreenSlide={{ direction: notesEntering ? 'enter-left' : null, paused: !isPlaying, replayKey: notesVersion }}
                   use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: rowByMidi.get(note.midi)!.frequency, noteId: note.id }}
                   style:top={`${rowCenter(note.midi)}%`} style:left={`${noteLeft(note.index)}%`} style:color={rowByMidi.get(note.midi)!.hex} aria-hidden="true">
@@ -520,10 +552,8 @@
             {/each}
             {#each brackets as item}
               <div class="bracket" class:active={item.active}>
-                <PitchDistanceBracket top={item.top} height={item.height} left={item.left} topArmLength={item.topArmLength} bottomArmLength={item.bottomArmLength} />
-                <span class="distance-label" class:octave-label={item.label === 'octave'}
-                  style:top={`${item.top + item.height / 2}%`} style:left={item.left}
-                  style:font-size={`${Math.min(13.6, cellWidth * 0.65) * (item.label === 'octave' ? 1 : 2)}px`}>{item.label}</span>
+                <PitchDistanceBracket top={item.top} height={item.height} left={item.left}
+                  topArmLength={item.topArmLength} bottomArmLength={item.bottomArmLength} label={item.label} />
               </div>
             {/each}
             {#if attempt}
@@ -531,7 +561,7 @@
                 style:top={`${rowCenter(attempt.midi)}%`} style:left={`${attempt.column / columns * 100}%`} style:color={rowByMidi.get(attempt.midi)!.hex} aria-hidden="true"></span>
             {/if}
             {#if preview && !answerLocked}
-              <span class="mlt-lesson-note mlt-lesson-note--preview scale-note" use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: rowByMidi.get(preview.midi)!.frequency }}
+              <span class="mlt-lesson-note mlt-lesson-note--preview scale-note" data-mlt-placement="pending" use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: rowByMidi.get(preview.midi)!.frequency }}
                 style:top={`${rowCenter(preview.midi)}%`} style:left={`${preview.column / columns * 100}%`} style:color={rowByMidi.get(preview.midi)!.hex} aria-hidden="true"></span>
             {/if}
           </div>
@@ -539,14 +569,22 @@
       </div>
       </div>
     </div>
+    {#if patternVisible}
+      {@const firstColumn = scaleColumn(0, columns)}
+      {@const lastColumn = scaleColumn(diatonicPattern.length, columns)}
+      <div class="pattern-position" style:margin-left={`${(legendColumns + firstColumn) * cellWidth}px`}
+        style:width={`${(lastColumn - firstColumn) * cellWidth}px`}>
+        {#key patternVersion}
+          <ScaleIntervalPattern activeIndex={patternActiveIndex} paused={!isPlaying} enterFromLeft={patternEntering} />
+        {/key}
+      </div>
+    {/if}
     {#if currentQuestion?.kind === 'find'}
       {@const distance = currentQuestion.distance}
       <p class="hint" role="status">Select two notes. Tab and Enter also work.
         {found.filter(index => diatonicPattern[index] === distance).length}
         of {distance === 2 ? 5 : 2} {distance === 2 ? 'major' : 'minor'} 2nds found.
       </p>
-    {:else if currentQuestion?.kind === 'place'}
-      <p class="hint">Build from left to right in the highlighted column. Arrow keys also work; press Enter to place.</p>
     {/if}
   </div>
 </div>
@@ -555,7 +593,8 @@
   .scale-scene { display: grid; grid-template-columns: minmax(16rem, 18rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
   .teacher-column, .grid-column { min-width: 0; }
   .teacher-anchor { position: fixed; top: 50dvh; transform: translateY(-50%); pointer-events: none; }
-  .pattern-position { position: absolute; top: calc(100% + 1rem); left: 0; width: 100%; }
+  .completion { position: absolute; top: calc(100% + 1rem); left: 0; width: 100%; }
+  .pattern-position { margin-top: 0.75rem; }
   .scale-grid-frame { width: 100%; height: clamp(26rem, calc(100svh - 13rem), 42rem); }
   .scale-grid-shell { position: relative; overflow: hidden; border-radius: 22px; outline: 1px solid rgba(102, 75, 40, 0.18); outline-offset: -1px;
     background: linear-gradient(145deg, rgba(255,255,255,0.84), rgba(248,241,229,0.86)); box-shadow: var(--amt-shadow); }
@@ -570,12 +609,9 @@
   .scale-note { position: absolute; width: var(--lesson-note-size); height: var(--lesson-note-size); padding: 0; display: grid; place-items: center; transform: translate(-50%, -50%); }
   .selectable-note { pointer-events: auto; cursor: pointer; }
   .selectable-note:disabled { cursor: default; }
-  .selectable-note.selected { outline: 3px solid #5b4a84; outline-offset: 4px; }
   .target-column { position: absolute; top: 0; bottom: 0; transform: translateX(-50%); background: rgba(91,74,132,0.12); border-inline: 1px dashed #5b4a84; }
   .bracket { position: absolute; inset: 0; opacity: 0.7; }
   .bracket.active { opacity: 1; }
-  .distance-label { position: absolute; transform: translate(-120%, -50%); color: #5b4a84; font-weight: 700; line-height: 1; white-space: nowrap; }
-  .distance-label.octave-label { transform: translate(0.25rem, -50%); }
   .hint { color: var(--amt-muted); font-size: 0.9rem; line-height: 1.4; }
   @media (max-width: 980px) {
     .scale-scene { grid-template-columns: clamp(7rem, 28vw, 18rem) minmax(0, 1fr); gap: 0.75rem; }

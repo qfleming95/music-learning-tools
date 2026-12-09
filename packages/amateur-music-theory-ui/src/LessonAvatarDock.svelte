@@ -1,10 +1,12 @@
 <script lang="ts">
   import { createEventDispatcher, getContext, onDestroy } from 'svelte';
+  import { lessonScreenSlide } from '@mlt/lesson-kit';
   import { lessonInspectorKey, type LessonInspector } from './lessonInspector.svelte';
   import type { LessonAvatarCharacter } from './lessonAvatar';
   import { disposeLessonAvatar, mountLessonAvatar, showLessonAvatar } from './lessonAvatar';
   import { lessonBubblePromotion } from './lessonBubblePromotion';
   import { lessonBubbleDismissal } from './lessonBubbleDismissal';
+  import GrammyLeftPointingArm from './GrammyLeftPointingArm.svelte';
 
   export let character: LessonAvatarCharacter;
   export let speechText = '';
@@ -17,6 +19,10 @@
   export let animateEntrance = true;
   export let animateSpeechPromotion = false;
   export let paused = false;
+  export let pointingAtGrid = false;
+  export let pointingWithLeftArm = false;
+  export let stageElement: HTMLDivElement | null = null;
+  export let stageOffset: { x: number; y: number } | null = null;
 
   const dispatch = createEventDispatcher<{ ready: { character: LessonAvatarCharacter } }>();
   const inspector = getContext<LessonInspector | undefined>(lessonInspectorKey);
@@ -106,7 +112,24 @@
       {/if}
     </div>
   {/if}
-  <div class="lesson-avatar-stage" bind:this={mount}></div>
+  <div class="lesson-avatar-stage" bind:this={stageElement}>
+    <div class="lesson-avatar-body" class:pointing-at-grid={pointingAtGrid || pointingWithLeftArm}
+      class:pointing-left={pointingWithLeftArm}
+      use:lessonScreenSlide={{ direction: stageOffset ? 'to-offset' : null, offset: stageOffset ?? undefined, paused }}>
+    <div class="lesson-avatar-mount" bind:this={mount}></div>
+    {#if pointingWithLeftArm}
+      <GrammyLeftPointingArm />
+    {:else if pointingAtGrid}
+      <svg class="lesson-avatar-pointing-arm" viewBox="255 0 481 1024" aria-hidden="true">
+        <g transform="rotate(-22 644 749)" stroke="#321b10" stroke-width="8" stroke-linejoin="round">
+          <path fill="#754628" d="M 628 735 Q 645 724 668 731 L 798 733 L 798 763 L 658 768 Q 638 768 628 757 Z" />
+          <path fill="#c2533b" d="M 791 735 Q 791 725 802 725 H 826 Q 836 726 843 733 H 900 Q 912 733 912 743 Q 912 752 900 752 H 855 Q 858 763 849 769 Q 850 782 836 784 H 817 Q 804 782 799 770 L 792 762 Z" />
+          <path fill="none" stroke="#8a3627" stroke-width="4" stroke-linecap="round" d="M 827 752 Q 835 758 847 755 M 829 765 Q 837 770 846 768" />
+        </g>
+      </svg>
+    {/if}
+    </div>
+  </div>
 </div>
 
 <style>
@@ -161,10 +184,37 @@
   }
 
   .lesson-avatar-stage {
+    position: relative;
     width: 80%;
     aspect-ratio: 1 / 1;
     min-height: 12rem;
     margin-inline: auto;
+  }
+
+  .lesson-avatar-body,
+  .lesson-avatar-mount,
+  .lesson-avatar-pointing-arm {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .lesson-avatar-pointing-arm {
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .pointing-at-grid :global(.talking-avatar-img) {
+    display: block;
+    width: auto !important;
+    margin-inline: auto;
+    /* Keep the front panel and foot while masking the lowered arm. */
+    clip-path: polygon(0 0, 100% 0, 100% 71.2%, 77.5% 71.5%, 77.5% 83.8%, 74% 85.7%, 75% 92.8%, 100% 93%, 100% 100%, 0 100%);
+  }
+
+  .pointing-left :global(.talking-avatar-img) {
+    clip-path: polygon(100% 0, 0 0, 0 71.2%, 22.5% 71.5%, 22.5% 83.8%, 26% 85.7%, 25% 92.8%, 0 93%, 0 100%, 100% 100%);
   }
 
   .inline-speech .lesson-avatar-bubbles {

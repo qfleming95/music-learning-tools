@@ -1,5 +1,15 @@
 import { findVoiceByURI, pickPreferredVoice } from '@mlt/talking-avatar';
 
+// Capitalized A can be a note name. Match sentence openings used as articles in the lessons.
+const sentenceOpeningArticle = /(^|[.!?]\s+)A(?= (?:(?:(?:major|minor|perfect) (?:second|third|fourth|fifth|sixth|seventh)|tritone|unison) (?:has|is|leaves)\b|scale, put simply,))/g;
+
+export function prepareGrammySpeech(text: string): string {
+  return text
+    .replace(/\ba(?=\s)/g, 'uh')
+    .replace(sentenceOpeningArticle, '$1Uh')
+    .replace(/\boctave(s?)\b/gi, (_, plural: string) => `ock-tiv${plural.toLowerCase()}`);
+}
+
 // Web Speech has no gender field. Match known English Windows voice names or
 // an explicit "male" label (e.g. Google UK English Male); never match "female".
 const masculineVoiceName = /\b(?:richard|david|mark|george|male)\b/i;

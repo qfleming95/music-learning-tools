@@ -1,37 +1,41 @@
 <script lang="ts">
+  import { intervalTonePeak, intervalToneWaveform } from './lessonTimbres';
   import '@mlt/lesson-kit/styles.css';
   import {
     calculateLessonGridLayout, lessonGridAppearance, lessonNoteAppearance,
     createLessonAudioOutput, createLessonClock, createLessonQuestion,
-    snapLessonPlacement, lessonPacing, completeLessonExercise, lessonOutsidePlacement, lessonScreenSlide,
+    snapLessonPlacement, lessonPacing, completeLessonExercise, lessonOutsidePlacement, lessonScreenSlide, lessonScreenSlideMs,
   } from '@mlt/lesson-kit';
   import { fullRowData } from '@mlt/pitch-data';
   import { PitchGrid } from '@mlt/ui-components/canvas';
-  import { getContext, onDestroy, untrack } from 'svelte';
+  import { shouldReduceMotion } from '@mlt/motion-preference';
+  import { getContext, onDestroy, tick, untrack } from 'svelte';
   import LessonAvatarDock from './LessonAvatarDock.svelte';
   import IntervalReferenceChart from './IntervalReferenceChart.svelte';
   import PitchDistanceBracket from './PitchDistanceBracket.svelte';
+  import IntervalPracticeHud from './IntervalPracticeHud.svelte';
+  import { createIntervalPracticeGame } from './intervalPracticeGame';
   import { harmonyIntervalPlans } from './harmonyIntervals';
   import { cancelLessonAvatarSpeech, speakWithLessonAvatar, setLessonAvatarThinking } from './lessonAvatar';
   import { lessonInspectorKey, type LessonInspector } from './lessonInspector.svelte';
-  import type { LessonSection } from './lessons';
+  import type { LessonSectionProps } from './lessonScene';
   import {
     intervalPlans, intervalPitchRange, displayIntervalPitch, intervalPrompt,
-    intervalAnswerPitch, isIntervalPlacementCorrect, getIntervalSeekTarget, getIntervalCheckpoint,
+    intervalAnswerPitch, intervalAnswerColumn, isIntervalColumnCorrect, isIntervalPlacementCorrect, getIntervalSeekTarget, getIntervalCheckpoint,
     createIntervalExampleNotes, getIntervalPlaybackNotes, getIntervalPlaybackGroups,
-    getIntervalQuestionNotes, getIntervalAnswerNotes, getIntervalPlaybackOrder,
+    getIntervalQuestionNotes, getIntervalAnswerNotes, getCompletedIntervalNotes, getIntervalPlaybackOrder,
     type IntervalDistance, type IntervalNote, type IntervalQuestion, type IntervalStep,
   } from './lesson13Intervals';
 
-  let { section, isPlaying, volume, ensureAudioContext, onComplete }: {
-    section: LessonSection;
-    isPlaying: boolean;
-    volume: number;
-    ensureAudioContext: () => Promise<AudioContext | null>;
-    onComplete?: () => void;
-  } = $props();
+  let { section, isPlaying, volume, ensureAudioContext, onComplete }: LessonSectionProps = $props();
   const inspector = getContext<LessonInspector | undefined>(lessonInspectorKey);
   const plan = $derived(intervalPlans[section.id] ?? harmonyIntervalPlans[section.id]);
+  const game = createIntervalPracticeGame();
+  let gameStats = $state(game.reset());
+  let gameQuestion = $state(1);
+  const gameQuestions = $derived(plan.game
+    ? plan.cues.flatMap(cue => cue.steps.flatMap(step => step.kind === 'question' ? [step.question] : []))
+    : []);
   const clock = createLessonClock();
   const audioOutput = createLessonAudioOutput();
   const questionNarration = createLessonQuestion(cancelLessonAvatarSpeech, setLessonAvatarThinking);
@@ -40,7 +44,7 @@
   const rowCount = lastRow - firstRow + 1;
   const rowByMidi = new Map(fullRowData.map((row, index) => [row.midi, { ...row, index }]));
   const legendColumns = 6;
-  const singingConfig = { pitchHistory: [] };
+  const singingConfig = { pitchHistory: [], continuousRedraw: false };
   const voices = new Set<{ oscillator: OscillatorNode; gain: GainNode }>();
 
   let frameWidth = $state(0);
@@ -69,6 +73,7 @@
   let showDistanceBracket = $state(false);
   let movingFromNotes = $state<IntervalNote[] | null>(null);
   let notesExiting = $state(false);
+  let enteringNotes = $state<string[]>([]);
   let noteExitVersion = $state(0);
   let pendingNoteExits = new Set<string>();
   let resolveNoteExit: ((finished: boolean) => void) | null = null;
@@ -82,7 +87,10 @@
   let activeCue = $state<string | null>(null);
   let responseResolve: ((correct: boolean) => void) | null = null;
   let unregisterInspector: (() => void) | undefined;
-  let completed: Array<{ question: IntervalQuestion; answer: IntervalNote }> = [];
+  let completed = $state<Array<{ question: IntervalQuestion; answer: IntervalNote }>>([]);
+  const canvasNotes = $derived(plan.retainCompletedNotes
+    ? [...completed.flatMap(getCompletedIntervalNotes), ...(currentQuestion ? notes : [])]
+    : notes);
   let questionAttempts = 0;
   let previewPlaybackSequence = 0;
   let disposed = false;
@@ -100,6 +108,7 @@
     const bracketNotes = currentQuestion?.octave ? notes.filter(note => note.id === 'reference' || note.id === 'octave') : notes;
     if ((!showDistanceBracket && !currentQuestion?.octave) || bracketNotes.length !== 2) return null;
     const rows = bracketNotes.map(note => rowCenter(note.midi));
+    const distance = Math.abs(bracketNotes[0].midi - bracketNotes[1].midi);
     const [upper, lower] = bracketNotes[0].midi >= bracketNotes[1].midi ? bracketNotes : [bracketNotes[1], bracketNotes[0]];
     const leftColumn = Math.min(...bracketNotes.map(note => columnCenter(note.leftPercent)));
     const musicalWidth = viewportWidth - cellWidth * legendColumns;
@@ -108,6 +117,7 @@
     return {
       top: Math.min(...rows),
       height: Math.abs(rows[1] - rows[0]),
+      label: currentQuestion?.octave ? 'octave' : `+${distance}`,
       left: `calc(${leftColumn}% - var(--lesson-note-size) / 2 - 0.4rem - 1.1rem)`,
       topArmLength: armLength(upper),
       bottomArmLength: armLength(lower),
@@ -184,12 +194,17 @@
     sequence++;
     previewPlaybackSequence++;
     cancelNoteExit();
+    enteringNotes = [];
     questionNarration.submit();
     cancelLessonAvatarSpeech(); clock.cancel(); stopVoices(); cancelPointer();
     responseResolve?.(false); responseResolve = null;
     answerLocked = true; currentQuestion = null; complete = false;
     narration = ''; upperNarration = ''; notes = []; movingFromNotes = null; completed = []; activeCue = null; activeDistance = null;
     showDistanceBracket = false;
+    if (plan.game) {
+      gameStats = game.reset();
+      gameQuestion = 1;
+    }
     return sequence;
   }
   async function say(text: string, token: number, valid: () => boolean = () => true, display = true): Promise<void> {
@@ -209,8 +224,8 @@
       const frequency = rowByMidi.get(note.midi)!.frequency;
       const oscillator = context.createOscillator();
       const gain = context.createGain();
-      oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(frequency, start);
-      const peak = 0.12;
+      oscillator.type = intervalToneWaveform; oscillator.frequency.setValueAtTime(frequency, start);
+      const peak = intervalTonePeak;
       gain.gain.setValueAtTime(0.0001, start);
       gain.gain.linearRampToValueAtTime(peak, start + 0.025);
       gain.gain.setValueAtTime(peak, end - 0.08);
@@ -239,8 +254,19 @@
       await playTogether([ordered[1]], token, valid);
     }
   }
-  function setExample(step: Extract<IntervalStep, { kind: 'setup' }>): void {
-    notes = createIntervalExampleNotes(step, notes);
+  async function setExample(step: Extract<IntervalStep, { kind: 'setup' }>, token: number): Promise<boolean> {
+    if (!step.slideIn || shouldReduceMotion()) {
+      notes = createIntervalExampleNotes(step, notes);
+      return true;
+    }
+    if (!(await wait(0, token))) return false;
+    const previous = notes;
+    notes = createIntervalExampleNotes(step, previous);
+    enteringNotes = notes.filter(note => !previous.includes(note)).map(note => note.id);
+    await tick();
+    if (!(await wait(lessonScreenSlideMs, token))) return false;
+    enteringNotes = [];
+    return true;
   }
   function cancelNoteExit(): void {
     noteExitVersion++;
@@ -277,10 +303,14 @@
     chartVisible = state.chartVisible; chartEntering = false;
     chartVersion++;
   }
-  function openQuestion(question: IntervalQuestion): void {
+  function openQuestion(question: IntervalQuestion, trackAttempt = true): void {
     currentQuestion = question;
     answerLocked = false;
     notes = getIntervalQuestionNotes(question);
+    if (plan.game) {
+      gameQuestion = completed.length + 1;
+      if (trackAttempt) game.openAttempt();
+    }
   }
   async function ask(question: IntervalQuestion, token: number, soundReference = false, introduction?: string): Promise<void> {
     if (!isCurrent(token)) return;
@@ -304,15 +334,20 @@
     questionNarration.submit(); stopVoices(); cancelPointer(); answerLocked = true;
     previewPlaybackSequence++;
     questionAttempts++;
-    const correct = isIntervalPlacementCorrect(question, { midi, leftPercent });
-    const answer = { ...intervalAnswerPitch(question, midi), id: 'answer', leftPercent };
+    const correct = isIntervalPlacementCorrect(question, { midi, leftPercent }, columns);
+    if (plan.game) gameStats = game.answer(correct);
+    const outOfHearts = plan.game && gameStats.hearts === 0;
+    const answer = { ...intervalAnswerPitch(question, midi), id: 'answer', leftPercent: question.placementColumnPercent ?? leftPercent };
     notes = getIntervalAnswerNotes(question, answer);
     mark(cueId, correct ? 'correct' : 'retry');
     inspector?.record('input', `${question.reference.label} → ${answer.label}; ${correct ? 'correct' : 'incorrect'}; column ${Math.round(leftPercent / 100 * columns)}`);
     await playPair(notes.filter(note => note.id === 'reference' || note.id === 'answer'), token);
     if (!isCurrent(token)) return;
-    let feedback = correct ? question.successText ?? 'Correct!' : 'Try again.';
-    if (!correct && plan.ascendingPlayback && questionAttempts >= 2) {
+    let feedback = correct ? question.successText ?? 'Correct!' : outOfHearts ? 'Out of hearts.' : 'Try again.';
+    if (!correct && !outOfHearts && question.columnPlacement && !isIntervalColumnCorrect(question, leftPercent, columns)) {
+      feedback = question.columnPlacement.relation === 'before' ? 'Try again. Place your note to the left of the current note.'
+        : 'Try again. Place your note in the same column as the current note.';
+    } else if (!correct && plan.ascendingPlayback && questionAttempts >= 2) {
       const difference = midi - question.reference.midi;
       const error = Math.abs(difference - question.distance);
       feedback = difference <= 0 ? 'Try again. Place your note above the reference.'
@@ -320,7 +355,11 @@
     }
     await say(feedback, token);
     if (!(await wait(correct ? lessonPacing.afterCorrectPlacementMs : lessonPacing.afterRetryMs, token))) return;
-    if (correct) {
+    if (outOfHearts) {
+      currentQuestion = null;
+      inspector?.status('failed');
+      responseResolve?.(false); responseResolve = null;
+    } else if (correct) {
       activeDistance = question.distance;
       completed.push({ question, answer });
       currentQuestion = null;
@@ -382,14 +421,14 @@
     if (branch === 'normal') await ask(question, token, true, introduction);
     else {
       if (!(await wait(0, token))) return false;
-      openQuestion(question);
+      openQuestion(question, false);
       if (question.choices) {
         const choiceId = branch === 'correct' ? question.correctChoice! : question.choices.find(item => item.id !== question.correctChoice)!.id;
         void submitChoice(choiceId, token);
       } else {
         const answer = intervalAnswerPitch(question);
         const midi = branch === 'correct' ? answer.midi : question.reference.midi + (question.distance === 0 ? 1 : 0);
-        void submit(midi, 64, token);
+        void submit(midi, question.columnPlacement ? intervalAnswerColumn(question) : 64, token);
       }
     }
     return await response && isCurrent(token);
@@ -405,8 +444,14 @@
         if (step.kind === 'retry' || step.kind === 'correct') continue;
         showDistanceBracket = step.kind === 'say' && step.showDistanceBracket === true;
         mark(cue.id, step.id);
+        const chartDistance = step.kind === 'chart' ? step.distance : step.kind === 'move' ? step.chartDistance : undefined;
+        if (chartDistance !== undefined) {
+          if (!chartVisible) { chartEntering = true; chartVisible = true; }
+          chartLevel = chartDistance; activeDistance = chartDistance;
+          chartDistances = [...new Set([...chartDistances, chartDistance])];
+        }
         if (step.kind === 'say') await say(step.text, token);
-        if (step.kind === 'setup') setExample(step);
+        if (step.kind === 'setup' && !(await setExample(step, token))) return;
         if (step.kind === 'move') {
           movingFromNotes = notes;
           notes = [notes[0], { ...notes[1], ...step.pitch }];
@@ -415,9 +460,6 @@
         }
         if (step.kind === 'play') await playPair(getIntervalPlaybackNotes(notes, step.exampleId), token, step.together);
         if (step.kind === 'chart') {
-          if (!chartVisible) { chartEntering = true; chartVisible = true; }
-          chartLevel = step.distance; activeDistance = step.distance;
-          chartDistances = [...new Set([...chartDistances, step.distance])];
           await say(step.text, token);
           if (!(await wait(650, token))) return;
         }
@@ -432,10 +474,16 @@
             isCurrent: () => isCurrent(token), wait: ms => wait(ms, token),
             replay: async () => {
               if (step.replay === 'visible') { await replayVisibleNotes(token); return; }
-              for (const entry of completed) {
-                notes = getIntervalAnswerNotes(entry.question, entry.answer);
+              for (const [index, entry] of completed.entries()) {
+                let replayNotes: IntervalNote[];
+                if (plan.retainCompletedNotes) {
+                  replayNotes = getCompletedIntervalNotes(entry, index);
+                } else {
+                  notes = getIntervalAnswerNotes(entry.question, entry.answer);
+                  replayNotes = notes.filter(note => note.id === 'reference' || note.id === 'answer');
+                }
                 activeDistance = entry.question.distance;
-                await playPair(notes.filter(note => note.id === 'reference' || note.id === 'answer'), token);
+                await playPair(replayNotes, token);
                 if (!isCurrent(token)) return;
               }
             },
@@ -448,7 +496,7 @@
           }
           if (step.exitNotes && !(await slideNotesOut(token))) return;
           inspector?.status('completed'); complete = true;
-          onComplete?.(); return;
+          onComplete?.(plan.game ? { score: gameStats.score } : undefined); return;
         }
       }
     }
@@ -475,7 +523,9 @@
     const placement = snapLessonPlacement(event.clientX - bounds.left, event.clientY - bounds.top,
       bounds.width, bounds.height, columns, rowCount);
     const midi = placement && fullRowData[firstRow + placement.row].midi;
-    if (placement && typeof midi === 'number') preview = { midi, leftPercent: placement.leftPercent };
+    if (placement && typeof midi === 'number') {
+      preview = { midi, leftPercent: currentQuestion.placementColumnPercent ?? placement.leftPercent };
+    }
   }
   function beginPointer(event: PointerEvent): void {
     if (event.button !== 0 || pointerId !== null || answerLocked || !isPlaying || !currentQuestion || !placementLayer) return;
@@ -494,20 +544,21 @@
   }
   function keyboard(event: KeyboardEvent): void {
     if (!currentQuestion || answerLocked || !isPlaying) return;
-    const choice = preview ?? { midi: currentQuestion.reference.midi, leftPercent: 50 };
+    const choice = preview ?? { midi: currentQuestion.reference.midi, leftPercent: currentQuestion.placementColumnPercent ?? 50 };
     const column = Math.round(choice.leftPercent / 100 * columns);
     const midi = event.key === 'ArrowUp' ? Math.min(intervalPitchRange.highMidi, choice.midi + 1)
       : event.key === 'ArrowDown' ? Math.max(intervalPitchRange.lowMidi, choice.midi - 1) : choice.midi;
     const center = event.key === 'Home' ? 1 : event.key === 'End' ? columns - 1
       : event.key === 'ArrowLeft' ? column - 1 : event.key === 'ArrowRight' ? column + 1 : column;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-      event.preventDefault(); preview = { midi, leftPercent: Math.max(1, Math.min(columns - 1, center)) / columns * 100 };
+      event.preventDefault(); preview = { midi, leftPercent: currentQuestion.placementColumnPercent ?? Math.max(1, Math.min(columns - 1, center)) / columns * 100 };
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault(); void submit(choice.midi, choice.leftPercent);
     } else if (event.key === 'Escape') cancelPointer();
   }
   $effect(() => {
     clock.setPaused(!isPlaying);
+    if (plan.game) game.setPaused(!isPlaying);
     if (!isPlaying) { previewPlaybackSequence++; stopVoices(); cancelPointer(); }
   });
   $effect(() => audioOutput.setVolume(volume));
@@ -537,6 +588,12 @@
     </div>
   </div>
   <div class="grid-column">
+    {#if plan.game}
+      <div class="game-hud-wrap" style:width={layout.width > 0 ? `${layout.width}px` : undefined}>
+        <IntervalPracticeHud hearts={gameStats.hearts} score={gameStats.score} question={gameQuestion}
+          total={gameQuestions.length} phase={gameQuestions[gameQuestion - 1]?.gamePhase} paused={!isPlaying} />
+      </div>
+    {/if}
     <div class="mlt-lesson-grid-frame interval-grid-frame" bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
       <div class="interval-grid-shell" style:width={`${layout.width}px`} style:height={`${layout.height}px`}>
         <div class="interval-grid-field" bind:clientWidth={viewportWidth} bind:clientHeight={viewportHeight}>
@@ -561,21 +618,23 @@
                   onlostpointercapture={() => { if (pointerId !== null) cancelPointer(); }}
                   onpointerleave={() => { if (pointerId === null) preview = null; }}>
                   <button class="placement-surface" type="button" disabled={answerLocked || !isPlaying}
-                    aria-label="Place a note. Use arrow keys for pitch and column, then Enter to place."
+                    aria-label={currentQuestion.placementColumnPercent === undefined
+                      ? 'Place a note. Use arrow keys for pitch and column, then Enter to place.'
+                      : 'Place a note above the reference. Use Up and Down for pitch, then Enter to place.'}
                     onpointerdown={beginPointer}
-                    onkeydown={keyboard} onfocus={() => { preview ??= { midi: currentQuestion!.reference.midi, leftPercent: 50 }; }}
+                    onkeydown={keyboard} onfocus={() => { preview ??= { midi: currentQuestion!.reference.midi, leftPercent: currentQuestion!.placementColumnPercent ?? 50 }; }}
                     onblur={() => { if (pointerId === null) preview = null; }}
                     onclick={(event) => { if (event.detail === 0 && preview) void submit(preview.midi, preview.leftPercent); }}
                   ></button>
                 </div>
               {/if}
-              {#each notes as note (note.id)}
+              {#each canvasNotes as note (note.id)}
                 {@const movement = noteMovementOffset(note)}
                 {@const exitVersion = noteExitVersion}
                 <span class="mlt-lesson-note interval-note" class:is-reference={note.id.endsWith('reference')}
                   class:is-moving={movingFromNotes !== null}
                   use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: rowByMidi.get(note.midi)?.frequency, noteId: note.id }}
-                  use:lessonScreenSlide={{ direction: notesExiting ? 'exit-right' : null,
+                  use:lessonScreenSlide={{ direction: notesExiting ? 'exit-right' : enteringNotes.includes(note.id) ? 'enter-left' : null,
                     paused: !isPlaying, replayKey: exitVersion, onComplete: () => noteExitFinished(note.id, exitVersion) }}
                   style:top={`${rowCenter(note.midi)}%`} style:left={`${columnCenter(note.leftPercent)}%`}
                   style:color={rowByMidi.get(note.midi)!.hex}
@@ -607,7 +666,7 @@
               {#if preview && !answerLocked}
                 <span class="mlt-lesson-note mlt-lesson-note--preview interval-note"
                   use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: rowByMidi.get(preview.midi)?.frequency }}
-                  style:top={`${rowCenter(preview.midi)}%`} style:left={`${preview.leftPercent}%`}
+                  style:top={`${rowCenter(preview.midi)}%`} style:left={`${columnCenter(preview.leftPercent)}%`}
                   style:color={rowByMidi.get(preview.midi)!.hex} aria-hidden="true"></span>
               {/if}
             </div>
@@ -615,7 +674,13 @@
         </div>
       </div>
     </div>
-    {#if currentQuestion?.choices}
+    {#if plan.game && gameStats.hearts === 0 && !currentQuestion}
+      <div class="game-over">
+        <p role="status">Out of hearts. Final score <strong>{gameStats.score.toLocaleString()}</strong>.</p>
+        <button type="button" class="replay-button" disabled={!isPlaying}
+          onclick={() => { inspector?.resetFrom(plan.cues[0].id); void run(); }}>Play again</button>
+      </div>
+    {:else if currentQuestion?.choices}
       <div class="interval-choices" role="group" aria-label="Choose an interval answer">
         {#each currentQuestion.choices as choice (choice.id)}
           <div class="interval-choice">
@@ -659,6 +724,9 @@
   .replay-button { font-size: 0.85rem; }
   .example-label { position: absolute; bottom: 0.4rem; transform: translateX(-50%); font-size: 0.75rem; color: #475048; white-space: nowrap; }
   .grid-column { min-width: 0; }
+  .game-hud-wrap { max-width: 100%; margin-bottom: 0.55rem; }
+  .game-over { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.65rem; }
+  .game-over p { margin: 0; }
   .interval-grid-frame { width: 100%; height: clamp(26rem, calc(100svh - 13rem), 42rem); }
   .interval-grid-shell { flex-shrink: 0; }
   .interval-grid-field { position: relative; width: 100%; height: 100%; border-radius: 22px; outline: 1px solid rgba(102, 75, 40, 0.18); outline-offset: -1px;

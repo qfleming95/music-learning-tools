@@ -40,7 +40,7 @@ The user normally performs the deployment build after a work session:
 pnpm build:pages
 ```
 
-Do not run `pnpm build:pages` after ordinary source changes unless explicitly requested. It is a comparatively expensive deployment command: it refreshes Hub preview screenshots, builds the Hub for GitHub Pages, and assembles the deployment output.
+Do not run `pnpm build:pages` after ordinary source changes unless explicitly requested. It builds the Hub for GitHub Pages and assembles the deployment output.
 
 ## 3. Architecture and Dependency Rules
 
@@ -220,9 +220,10 @@ Do not start or probe a development server as validation. Do not perform browser
 - `pnpm build` / `pnpm build:all` recursively runs every available workspace build. This is broad and is not a routine validation command.
 - `pnpm --filter hub run build` creates the Hub multi-page bundle in `apps/hub/dist`.
 - `pnpm build:hub` builds the Hub and then refreshes only `apps/hub/public/previews/hub.png` through Playwright.
-- `pnpm build:pages` runs `scripts/build-pages.js`: unless preview capture is skipped explicitly, it builds the Hub once for capture, refreshes all Hub preview images, rebuilds with the Pages base URL, and assembles the site into `docs/`.
+- `pnpm build:pages` runs `scripts/build-pages.js`, which builds the Hub with the Pages base URL and assembles the site into `docs/`.
+- `pnpm capture:previews` manually refreshes Hub preview images. First build the Hub with the root base URL (`/`) using `pnpm --filter hub run build` with the default local environment.
 - `BASE_URL` controls the deployment base. The root `homepage` is the fallback outside GitHub Actions.
-- The Pages workflow runs architecture checks, uses `SKIP_PREVIEW_CAPTURE=true`, builds Pages output, and uploads `docs/`.
+- The Pages workflow runs architecture checks, builds Pages output, and uploads `docs/`.
 
 The Hub build owns all deployed application routes. Do not copy standalone app `dist/` directories into Pages output or invent a second deployment path.
 
@@ -233,7 +234,7 @@ The Hub build owns all deployed application routes. Do not copy standalone app `
 - Do not use Git commands merely to determine whether an unnecessary build touched `dist/`.
 - Do not clean, delete, or regenerate generated output unless explicitly requested.
 - Hub preview images live at `apps/hub/public/previews/<app>.png` and are intentionally deterministic deployment assets.
-- Preview capture uses Playwright Chromium and starts temporary static servers internally. It is browser automation: do not run `capture:previews`, `build:hub`, or the preview-refreshing portion of `build:pages` unless explicitly requested.
+- Preview capture uses Playwright Chromium and starts temporary static servers internally. It is browser automation: do not run `capture:previews` or `build:hub` unless explicitly requested.
 - If preview capture is explicitly requested, ensure Playwright Chromium is installed before running it; do not install browsers or system dependencies without the required permission.
 
 ## 11. Git and Worktree Discipline

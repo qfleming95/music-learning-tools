@@ -255,6 +255,8 @@ export interface PitchTrailConfig {
  * Configuration for singing/highway mode rendering.
  */
 export interface SingingModeConfig {
+  /** Redraw static lesson grids only when their inputs change. */
+  continuousRedraw?: boolean;
   /** Current user pitch from microphone (null if not detected). Optional — can be passed as separate prop to PitchGrid. */
   userPitch?: CurrentPitch | null;
   /** History of recent pitch detections */
@@ -419,6 +421,8 @@ export interface PitchGridBaseProps {
   horizontalGridReferenceLineColor?: string;
   /** Emphasize one exact MIDI row with a solid line. */
   horizontalGridAccent?: { midi: number; color: string };
+  /** In student-notation style, highlight this pitch class across octaves while retaining the reference pattern. */
+  horizontalGridTonicPitchClass?: number;
   /** Optional color for ordinary solid horizontal pitch lines. */
   horizontalGridDefaultLineColor?: string;
   /** Optional pixel width for ordinary solid horizontal pitch lines. */

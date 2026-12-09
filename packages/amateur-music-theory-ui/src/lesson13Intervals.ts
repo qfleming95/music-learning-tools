@@ -1,3 +1,4 @@
+import { repeatedQuestionPrompt } from './repeatedQuestionPrompt';
 import type { LessonCue } from './lessonInspector.svelte';
 
 export type IntervalDistance = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
@@ -11,7 +12,12 @@ export type IntervalQuestion = {
   answer?: IntervalPitch;
   prompt?: string;
   spokenPrompt?: string;
+  practiceIndex?: number;
+  concisePrompt?: boolean;
   initialNotes?: readonly IntervalNote[];
+  placementColumnPercent?: number;
+  columnPlacement?: { relation: 'before' | 'same'; referencePercent: number };
+  gamePhase?: 'Above' | 'Below' | 'Pitch and time';
   choices?: readonly IntervalChoice[];
   correctChoice?: string;
   successText?: string;
@@ -27,11 +33,12 @@ type IntervalExampleOptions = {
   exampleId?: string;
   leftPercents?: readonly [number, number];
   retainPrevious?: boolean;
+  slideIn?: boolean;
 };
 export type IntervalStep = StepText & (
   | { kind: 'say'; text: string; showDistanceBracket?: boolean }
   | ({ kind: 'setup'; pitches: readonly [IntervalPitch, IntervalPitch]; together: boolean } & IntervalExampleOptions)
-  | { kind: 'move'; pitch: IntervalPitch }
+  | { kind: 'move'; pitch: IntervalPitch; chartDistance?: IntervalDistance }
   | { kind: 'play'; together: boolean; exampleId?: string }
   | { kind: 'chart'; distance: IntervalDistance; text: string }
   | { kind: 'question'; question: IntervalQuestion; introduction?: string }
@@ -44,6 +51,8 @@ export type IntervalPlan = {
   initialChartVisible: boolean;
   initialDistances?: readonly IntervalDistance[];
   ascendingPlayback?: boolean;
+  retainCompletedNotes?: boolean;
+  game?: boolean;
   cues: readonly IntervalCue[];
 };
 
@@ -72,10 +81,17 @@ export function intervalPrompt(question: IntervalQuestion, spoken = false): stri
   const name = intervalNames[question.distance];
   const reference = spoken ? speakIntervalPitch(question.reference.label) : displayIntervalPitch(question.reference.label);
   const interval = spoken ? speakIntervalName(question.distance) : name;
+  if (question.concisePrompt) {
+    if (question.distance === 0) return 'Place a note at the same pitch.';
+    return `Place a note a ${interval} ${question.direction === 'either' ? 'away' : question.direction}.`;
+  }
   const article = question.distance === 12 ? 'an' : 'a';
-  return question.direction === 'either'
-    ? `Place a note to create ${article} ${interval} interval.`
-    : `Place a note ${question.direction} ${reference} to create ${article} ${interval} interval.`;
+  const target = question.direction === 'either'
+    ? ''
+    : ` ${question.placementColumnPercent === undefined ? question.direction : 'directly ' + question.direction} ${reference}`;
+  return repeatedQuestionPrompt(question.practiceIndex ?? 0,
+    `Place a note${target} to create ${article} ${interval} interval.`,
+    `${article === 'an' ? 'An' : 'A'} ${interval}${target}.`);
 }
 
 export function speakIntervalName(distance: IntervalDistance): string {
@@ -83,14 +99,35 @@ export function speakIntervalName(distance: IntervalDistance): string {
     .replace('5th', 'fifth').replace('6th', 'sixth').replace('7th', 'seventh');
 }
 
-/** Time position never changes pitch distance; every musical column is valid. */
-export function isIntervalPlacementCorrect(question: IntervalQuestion, placement: { midi: number; leftPercent: number }): boolean {
+export function getIntervalColumn(leftPercent: number, columns: number): number {
+  return Math.max(1, Math.min(columns - 1, Math.round(leftPercent / 100 * columns)));
+}
+
+export function isIntervalColumnCorrect(question: IntervalQuestion, leftPercent: number, columns: number): boolean {
+  const rule = question.columnPlacement;
+  if (!rule) return true;
+  const reference = getIntervalColumn(rule.referencePercent, columns);
+  const answer = getIntervalColumn(leftPercent, columns);
+  return rule.relation === 'before' ? answer < reference : answer === reference;
+}
+
+export function intervalAnswerColumn(question: IntervalQuestion): number {
+  const rule = question.columnPlacement;
+  if (rule) return rule.relation === 'before' ? rule.referencePercent / 2 : rule.referencePercent;
+  return question.placementColumnPercent ?? 64;
+}
+
+/** Most questions grade pitch alone. Time-placement questions also check the musical column. */
+export function isIntervalPlacementCorrect(
+  question: IntervalQuestion, placement: { midi: number; leftPercent: number }, columns = 28,
+): boolean {
   const difference = placement.midi - question.reference.midi;
   return !question.choices && Number.isFinite(placement.leftPercent) && Number.isInteger(placement.midi)
     && placement.leftPercent >= 0 && placement.leftPercent <= 100
     && placement.midi >= intervalPitchRange.lowMidi && placement.midi <= intervalPitchRange.highMidi
     && Math.abs(difference) === question.distance
-    && (question.direction === 'either' || (question.direction === 'above' ? difference > 0 : difference < 0));
+    && (question.direction === 'either' || (question.direction === 'above' ? difference > 0 : difference < 0))
+    && isIntervalColumnCorrect(question, placement.leftPercent, columns);
 }
 
 /** Preserve authored spelling, or derive the interval's letter distance and octave. */
@@ -116,12 +153,18 @@ export function intervalAnswerPitch(question: IntervalQuestion, midi?: number): 
 
 export function getIntervalQuestionNotes(question: IntervalQuestion): IntervalNote[] {
   return question.initialNotes?.map(note => ({ ...note }))
-    ?? [{ ...question.reference, id: 'reference', leftPercent: 32 }];
+    ?? [{ ...question.reference, id: 'reference', leftPercent: question.columnPlacement?.referencePercent ?? question.placementColumnPercent ?? 32 }];
 }
 
 export function getIntervalAnswerNotes(question: IntervalQuestion, answer: IntervalNote): IntervalNote[] {
   if (question.choices) return [{ ...question.reference, id: 'reference', leftPercent: 32 }, answer];
   return [...getIntervalQuestionNotes(question).filter(note => note.id !== 'answer'), answer];
+}
+
+export function getCompletedIntervalNotes(
+  entry: { question: IntervalQuestion; answer: IntervalNote }, index: number,
+): IntervalNote[] {
+  return getIntervalAnswerNotes(entry.question, entry.answer).map(note => ({ ...note, id: 'completed-' + index + '-' + note.id }));
 }
 
 export function getIntervalPlaybackOrder(items: readonly IntervalNote[], ascending: boolean): IntervalNote[] {
@@ -137,9 +180,13 @@ export function cue(id: string, title: string, steps: readonly IntervalStep[]): 
     audio: question ? 'Sound the reference and the attempted interval.' : steps.some(step => step.kind === 'play') ? 'Sound the displayed pair.' : '',
     gesture: question ? question.kind === 'question' && question.question.choices
       ? 'Select an answer or replay a displayed pair with pointer or keyboard.'
-      : 'Place a note in any column with pointer or keyboard.' : '',
-    input: question ? question.kind === 'question' && question.question.choices
-      ? 'The selected choice determines correctness.' : 'Pitch distance and the requested direction determine correctness.' : '',
+      : question.question.columnPlacement?.relation === 'before' ? 'Place a note in a column before the reference.'
+      : question.question.columnPlacement?.relation === 'same' ? 'Place a note in the same column as the reference.'
+      : question.question.placementColumnPercent === undefined ? 'Place a note in any column with pointer or keyboard.'
+        : 'Choose the pitch in the reference note’s column with pointer or keyboard.' : '',
+    input: question ? question.question.choices ? 'The selected choice determines correctness.'
+      : question.question.columnPlacement ? 'Check both the pitch and its position in time.'
+      : 'Pitch distance and the requested direction determine correctness.' : '',
     completion: question ? 'A correct placement continues to the next question.' : 'Finish narration and playback before continuing.',
     timing: { noteMovementMs: 650, chartRevealMs: 650 } };
 }
@@ -150,16 +197,21 @@ export function say(id: string, text: string, showDistanceBracket = false): Inte
 }
 export function pair(first: string, second: string, together: boolean, options: IntervalExampleOptions = {}): IntervalStep {
   return { id: 'pair', kind: 'setup', title: together ? 'Place the notes in the same column' : 'Place the notes in different columns',
-    detail: options.retainPrevious ? 'Add the simultaneous pair while keeping the earlier pair visible.'
+    detail: options.retainPrevious
+      ? `${options.slideIn ? 'Slide the simultaneous pair in from the left' : 'Add the simultaneous pair'} while keeping the earlier pair visible.`
+      : options.slideIn ? 'Slide both notes in from the left.'
       : 'The two notes keep the same pitches; only their time positions differ.', pitches: [pitch(first), pitch(second)], together, ...options };
 }
 export function play(together: boolean, exampleId?: string): IntervalStep {
   return { id: 'listen', kind: 'play', title: together ? 'Hear both pitches at the same time' : 'Hear the pitches at different times',
     detail: 'Sound this pair and fill each note with its own audio envelope; keep the other examples visible.', together, exampleId };
 }
-export function moved(pitchName: string): IntervalStep {
+export function moved(pitchName: string, chartDistance?: IntervalDistance): IntervalStep {
   return { id: 'move', kind: 'move', title: `Move the second note to ${displayIntervalPitch(pitchName)}`,
-    detail: 'Move the note vertically without changing its time column.', pitch: pitch(pitchName) };
+    detail: chartDistance === undefined
+      ? 'Move the note vertically without changing its time column.'
+      : `Move the note vertically while revealing ${intervalNames[chartDistance]} in the chart.`,
+    pitch: pitch(pitchName), chartDistance };
 }
 export function chart(distance: IntervalDistance, text: string): IntervalStep {
   return { id: 'chart', kind: 'chart', title: `Show distance ${distance}: ${intervalNames[distance]}`,
@@ -175,10 +227,13 @@ export function finish(text: string, replay: 'answers' | 'visible' = 'answers', 
         : exitNotes ? 'Slide both notes off the right screen edge, then continue without closing narration.'
           : 'Advance after the shared completion pause without closing narration.', text, replay, exitNotes }]);
 }
-function practice(distance: IntervalDistance, direction: IntervalDirection, references: string[], initialChart: IntervalDistance, introduction?: string, exitNotes = false): IntervalPlan {
+function practice(
+  distance: IntervalDistance, direction: IntervalDirection, references: string[], initialChart: IntervalDistance,
+  { introduction, exitNotes = false, concisePrompt }: { introduction?: string; exitNotes?: boolean; concisePrompt?: boolean } = {},
+): IntervalPlan {
   return { initialChart, initialChartVisible: true, cues: [
     ...references.map((name, index) => {
-      const question: IntervalQuestion = { reference: pitch(name), distance, direction };
+      const question: IntervalQuestion = { reference: pitch(name), distance, direction, practiceIndex: index, concisePrompt };
       return questionCue(`question-${index + 1}`, question, index === 0 ? introduction : undefined);
     }), finish('Good job!', 'answers', exitNotes),
   ] };
@@ -187,6 +242,7 @@ export function questionCue(id: string, question: IntervalQuestion, introduction
   return cue(id, `${intervalNames[question.distance]} from ${displayIntervalPitch(question.reference.label)}`, [
     { id: 'question', kind: 'question', title: intervalPrompt(question),
       detail: question.choices ? 'Select a labelled answer. Replay controls sound each example without submitting. Input interrupts narration.'
+        : question.columnPlacement ? 'Accept pitch and column placement while the reference sounds and Grammy asks the question. Arrow keys choose pitch and column; Enter places.'
         : 'Accept placements immediately in any column while the reference sounds and Grammy asks the question. An answer interrupts both. Grammy thinks after speaking. Keyboard arrows choose pitch and column; Enter places.', question, introduction },
     { id: 'retry', kind: 'retry', title: 'If incorrect: “Try again.”',
       detail: 'Sound the attempted interval, give feedback, and reopen the same question.' },
@@ -195,6 +251,29 @@ export function questionCue(id: string, question: IntervalQuestion, introduction
         : question.distance > 2 ? 'Sound the pair together when their columns match, otherwise from lower to higher. Distance is independent of column.'
         : 'Sound the pair together when their columns match, otherwise in column order. Distance is independent of column.' },
   ]);
+}
+
+function gameQuestion(
+  number: number,
+  gamePhase: NonNullable<IntervalQuestion['gamePhase']>,
+  reference: string,
+  distance: IntervalDistance,
+  direction: IntervalDirection,
+  relation?: 'before' | 'same',
+): IntervalCue {
+  const wording = (interval: string) => {
+    if (relation === 'before') {
+      return distance === 0 ? 'Before the current note, place a note at unison.'
+        : `Before the current note, place a note a ${interval} away.`;
+    }
+    if (relation === 'same') return `Directly ${direction} the current note, place a note a ${interval} away.`;
+    return distance === 0 ? 'At a unison, place a pitch.' : `A ${interval} ${direction}, place a pitch.`;
+  };
+  return questionCue(`question-${number}`, {
+    reference: pitch(reference), distance, direction, gamePhase,
+    columnPlacement: relation ? { relation, referencePercent: 50 } : undefined,
+    prompt: wording(intervalNames[distance]), spokenPrompt: wording(speakIntervalName(distance)),
+  });
 }
 
 export const intervalPlans: Record<string, IntervalPlan> = {
@@ -208,7 +287,7 @@ export const intervalPlans: Record<string, IntervalPlan> = {
       say('explain', 'The pitches can be at different times.'), play(false, 'different-times'),
     ]),
     cue('same-time', 'Pitches at the Same Time', [
-      pair('C4', 'E4', true, { exampleId: 'same-time', leftPercents: [76, 76], retainPrevious: true }),
+      pair('C4', 'E4', true, { exampleId: 'same-time', leftPercents: [76, 76], retainPrevious: true, slideIn: true }),
       say('explain', 'Or they can be at the same time.'), play(true, 'same-time'),
     ]), finish("Let's learn the names of the smallest intervals.", 'visible'),
   ] },
@@ -228,23 +307,45 @@ export const intervalPlans: Record<string, IntervalPlan> = {
     cue('below', 'One Pitch Below', [pair('E4', 'F4', true), moved('D#4'), play(true), say('explain', 'One pitch below also creates a minor second.')]),
     finish('', 'answers', true),
   ] },
-  'minor-seconds-above': practice(1, 'above', ['E4', 'B4', 'C4'], 1, 'Now you try.', true),
+  'minor-seconds-above': practice(1, 'above', ['E4', 'B4', 'C4'], 1, { introduction: 'Now you try.', exitNotes: true }),
   'minor-seconds-below': practice(1, 'below', ['F4', 'C5', 'Db4'], 1),
   'major-seconds': { initialChart: 1, initialChartVisible: true, cues: [
-    cue('above', 'Two Pitches Above', [
-      pair('C4', 'C4', true), say('explain', 'If a note moves two pitches away, we call it a major second.'), moved('D4'), play(true),
-      chart(2, 'A major second has a distance of two pitches.'),
+    cue('review-interval', 'Review Pitch Distance', [
+      say('start', "Let's review."),
+      pair('E4', 'F4', true, { slideIn: true }),
+      say('definition', 'The distance between two notes is an interval.', true),
+      moved('E4'),
     ]),
-    cue('below', 'Two Pitches Below', [pair('D4', 'D4', false), moved('C4'), play(false), say('explain', 'Two pitches below also creates a major second.')]),
+    cue('review-minor-second', 'Review the Minor Second', [
+      say('explain', "If a note moves one pitch away, it's a minor second."),
+      moved('F4'), play(true),
+    ]),
+    cue('above', 'Two Pitches Above', [
+      say('introduce', "Now, let's introduce a new interval."),
+      pair('E4', 'E4', true, { slideIn: true }),
+      say('explain', 'If a note moves two pitches away, we call it a major second.'), moved('F#4', 2), play(true),
+      say('chart', 'A major second has a distance of two pitches.'),
+    ]),
+    cue('below', 'Two Pitches Below', [pair('E4', 'E4', false), moved('D4'), play(false), say('explain', 'Two pitches below also creates a major second.')]),
     finish('Now you can create major seconds.'),
   ] },
-  'major-seconds-above': practice(2, 'above', ['C4', 'E4', 'G4'], 2),
-  'major-seconds-below': practice(2, 'below', ['D4', 'F#4', 'A4'], 2),
-  'interval-practice': { initialChart: 2, initialChartVisible: true, cues: [
-    cue('introduction', 'Let’s Practice', [say('explain', "Let's practice!")]),
-    ...([
-      ['G4', 0], ['C4', 1], ['E4', 2], ['F#4', 0], ['F4', 1], ['G4', 2],
-    ] as const).map(([reference, distance], index) => questionCue(`question-${index + 1}`, { reference: pitch(reference), distance, direction: 'either' })),
+  'major-seconds-above': practice(2, 'above', ['E4', 'C4', 'G4'], 2, { concisePrompt: true }),
+  'major-seconds-below': practice(2, 'below', ['E4', 'F#4', 'A4'], 2, { concisePrompt: true }),
+  'interval-practice': { initialChart: 2, initialChartVisible: true, game: true, cues: [
+    cue('introduction', 'Phase 1: Above', [say('explain', "Let's practice unisons and intervals above the current note.")]),
+    gameQuestion(1, 'Above', 'E4', 0, 'either'),
+    gameQuestion(2, 'Above', 'E4', 1, 'above'),
+    gameQuestion(3, 'Above', 'E4', 2, 'above'),
+    cue('phase-below', 'Phase 2: Below', [say('explain', "Now let's practice unisons and intervals below the current note.")]),
+    gameQuestion(4, 'Below', 'F#4', 0, 'either'),
+    gameQuestion(5, 'Below', 'F4', 1, 'below'),
+    gameQuestion(6, 'Below', 'G4', 2, 'below'),
+    cue('phase-pitch-and-time', 'Phase 3: Pitch and Time', [say('explain', 'Now listen for where to place your note, both in pitch and in time.')]),
+    gameQuestion(7, 'Pitch and time', 'E4', 0, 'either', 'before'),
+    gameQuestion(8, 'Pitch and time', 'F4', 1, 'either', 'before'),
+    gameQuestion(9, 'Pitch and time', 'G4', 2, 'either', 'before'),
+    gameQuestion(10, 'Pitch and time', 'E4', 1, 'above', 'same'),
+    gameQuestion(11, 'Pitch and time', 'E4', 2, 'below', 'same'),
     finish('Bravo! You can create unison, minor second, and major second intervals.'),
   ] },
 };
@@ -276,7 +377,7 @@ export function getIntervalPlaybackNotes(notes: readonly IntervalNote[], example
 export function getIntervalPlaybackGroups(notes: readonly IntervalNote[], columns: number): IntervalNote[][] {
   const groups = new Map<number, IntervalNote[]>();
   for (const note of notes) {
-    const column = Math.max(1, Math.min(columns - 1, Math.round(note.leftPercent / 100 * columns)));
+    const column = getIntervalColumn(note.leftPercent, columns);
     const group = groups.get(column) ?? [];
     group.push(note); groups.set(column, group);
   }
@@ -294,14 +395,15 @@ export function getIntervalCheckpoint(plan: IntervalPlan, cueIndex: number, step
   for (let index = 0; index <= cueIndex; index++) {
     const steps = plan.cues[index].steps;
     for (const step of steps.slice(0, index === cueIndex ? stepIndex : steps.length)) {
-      if (step.kind === 'chart') {
-        chartLevel = step.distance; chartVisible = true;
-        chartDistances = [...new Set([...chartDistances, step.distance])];
+      const chartDistance = step.kind === 'chart' ? step.distance : step.kind === 'move' ? step.chartDistance : undefined;
+      if (chartDistance !== undefined) {
+        chartLevel = chartDistance; chartVisible = true;
+        chartDistances = [...new Set([...chartDistances, chartDistance])];
       }
       if (step.kind === 'setup') notes = createIntervalExampleNotes(step, notes);
       if (step.kind === 'move' && notes[1]) notes = [notes[0], { ...notes[1], ...step.pitch }];
       if (step.kind === 'question') {
-        const answer = { ...intervalAnswerPitch(step.question), id: 'answer', leftPercent: 64 };
+        const answer = { ...intervalAnswerPitch(step.question), id: 'answer', leftPercent: intervalAnswerColumn(step.question) };
         completed.push({ question: step.question, answer });
         notes = getIntervalAnswerNotes(step.question, answer);
       }

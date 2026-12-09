@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { standaloneToneWaveform } from './lessonTimbres';
+  import Lesson11NoteFace from './Lesson11NoteFace.svelte';
   import { createLessonQuestion } from '@mlt/lesson-kit';
   const questionNarration = createLessonQuestion(cancelLessonAvatarSpeech, setLessonAvatarThinking);
   import "@mlt/lesson-kit/styles.css";
@@ -13,7 +15,7 @@
   import { getContext, onDestroy, tick } from 'svelte';
   import { lessonInspectorKey, type LessonInspector, type LessonEventKind } from './lessonInspector.svelte';
   import {
-    linesSpacesCues, getLinesSpacesCue, getLinesSpacesCheckpoint, nextLinesSpacesActionIndex,
+    linesSpacesCues, getLinesSpacesCue, getLinesSpacesQuizPrompt, getLinesSpacesCheckpoint, nextLinesSpacesActionIndex,
     linesSpacesInspectorCues, getLinesSpacesInspectorActionId,
     cueNarration, quizRetry, linesSpacesQuizIntroduction, type LinesSpacesCueId,
     lineToneSpecs, spaceToneSpecs, quizToneSpecs, dragToneSpecs, spaceDragToneSpecs,
@@ -85,8 +87,7 @@
   const viewportRowCount = Math.max(1, viewportEndRow - viewportStartRow + 1);
   const pitchGridFallbackColumnSize = 18;
   const pitchGridMusicalColumnCount = 32;
-  const pitchGridSingingConfig: SingingModeConfig = { pitchHistory: [] };
-  const quizQuestion = getLinesSpacesCue('identify-line-space').prompt;
+  const pitchGridSingingConfig: SingingModeConfig = { pitchHistory: [], continuousRedraw: false };
 
   function buildDisplayNotes(
     prefix: string,
@@ -138,6 +139,9 @@
   let viewportWidth = $state(0);
   let viewportHeight = $state(0);
   let avatarReady = $state(false);
+  let pointingAtGrid = $state(false);
+  let avatarStage = $state<HTMLDivElement | null>(null);
+  let avatarOffset = $state<{ x: number; y: number } | null>(null);
   let sequenceStarted = $state(false);
   let narrationText = $state('');
   let upperNarrationText = $state('');
@@ -208,12 +212,31 @@
   const currentQuizNote = $derived(quizNotes[quizNoteIndex] ?? null);
   const visibleQuizNotes = $derived(quizNotes.slice(0, visibleQuizNoteCount));
   const underlinedWords = $derived(
-    narrationText === quizQuestion ? ['line', 'space'] : [],
+    narrationText === getLinesSpacesQuizPrompt(quizNoteIndex) ? ['line', 'space'] : [],
   );
 
   function rowCenter(rowIndex: number): number {
     const relativeRowIndex = rowIndex - viewportStartRow;
     return ((relativeRowIndex + 1) / (viewportRowCount + 1)) * 100;
+  }
+
+  async function pointAtGrid(target: 'grid' | 'line' | 'space', token: number): Promise<boolean> {
+    pointingAtGrid = true;
+    if (target === 'grid') return true;
+
+    const stageBounds = avatarStage?.getBoundingClientRect();
+    const gridBounds = dragFieldElement?.getBoundingClientRect();
+    if (!stageBounds || !gridBounds) return true;
+
+    const rows = target === 'line' ? glowingLineRows : glowingSpaceRows;
+    const targetHeight = rowCenter(rows[Math.floor(rows.length / 2)]);
+    const targetCenterX = Math.max(gridBounds.left, stageBounds.height * 0.23);
+    // The pointing sprite places the fingertip about 63% down the stage.
+    avatarOffset = {
+      x: targetCenterX - (stageBounds.left + stageBounds.width / 2),
+      y: gridBounds.top + gridBounds.height * targetHeight / 100 - (stageBounds.top + stageBounds.height * 0.63),
+    };
+    return waitMs(lessonScreenSlideMs, token);
   }
 
   function isCurrentSequence(token: number): boolean {
@@ -303,7 +326,7 @@
     const durationSeconds = Math.max(0.08, durationMs / 1000);
     const peak = 0.055;
 
-    oscillator.type = 'sawtooth';
+    oscillator.type = standaloneToneWaveform;
     oscillator.frequency.setValueAtTime(frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.018);
@@ -456,9 +479,21 @@
               gridGlowing = false;
               spacesGlowing = false;
               if (!(await waitMs(action.durationMs ?? 0, token))) return;
+              if (action.id === 'space-glow-off') {
+                pointingAtGrid = false;
+                if (avatarOffset) {
+                  avatarOffset = { x: 0, y: 0 };
+                  if (!(await waitMs(lessonScreenSlideMs, token))) return;
+                  avatarOffset = null;
+                }
+              }
               break;
             case 'speech':
+              if (action.pose && !(await pointAtGrid(action.pose, token))) return;
+              if (action.pose === 'line') linesGlowing = true;
+              if (action.pose === 'space') spacesGlowing = true;
               await say(action.prompt ?? cue.prompt, token);
+              if (action.pose === 'grid' && isCurrentSequence(token)) pointingAtGrid = false;
               break;
             case 'parallel-speech':
               overlappingSpeech = say(cue.prompt, token);
@@ -487,6 +522,7 @@
                 quizEntryIndex = quizNoteIndex;
                 visibleQuizNoteCount = quizNoteIndex + 1;
               }
+              const quizQuestion = getLinesSpacesQuizPrompt(quizNoteIndex);
               narrationText = quizQuestion;
               answersVisible = true;
               const response = waitForInput();
@@ -647,7 +683,7 @@
       inspector?.status('running');
       await say(quizRetry.prompt, token, quizRetry);
       if (!isCurrentSequence(token)) return;
-      narrationText = quizQuestion;
+      narrationText = getLinesSpacesQuizPrompt(quizNoteIndex);
       answerLocked = false;
       questionNarration.wait();
       inspector?.action(`question-${quizNoteIndex}`);
@@ -711,7 +747,7 @@
     const now = context.currentTime;
     const peak = 0.055;
 
-    oscillator.type = 'sawtooth';
+    oscillator.type = standaloneToneWaveform;
     oscillator.frequency.setValueAtTime(row.frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.025);
@@ -804,6 +840,8 @@
   function cancelCurrentSequence(): number {
     if (sequenceStarted && inspector?.sectionCode === section.code) inspector.status('cancelled');
     sequenceToken += 1;
+    pointingAtGrid = false;
+    avatarOffset = null;
     quizAnimationKey += 1;
     dragExiting = false;
     dragEntering = false;
@@ -877,10 +915,13 @@
   class="lines-spaces-scene"
   style={`--lesson-note-size:${noteSize}px; --lesson-note-width:${cellWidth * 2}px;`}
 >
-  <div class="lines-spaces-support">
+  <div class="lines-spaces-support" class:avatar-over-grid={avatarOffset !== null}>
     <div class="avatar-answer-anchor">
     <LessonAvatarDock
       character="grammy"
+      {pointingAtGrid}
+      bind:stageElement={avatarStage}
+      stageOffset={avatarOffset}
       speechText={narrationText}
       upperSpeechText={upperNarrationText}
       {animateSpeechPromotion}
@@ -976,7 +1017,7 @@
                     style:left={`${note.leftPercent}%`}
                     style:color={note.color}
                     aria-hidden="true"
-                  ></span>
+                  ><Lesson11NoteFace /></span>
                 {/each}
               {:else if stage === 'quiz'}
                 <div class="quiz-note-group"
@@ -990,7 +1031,7 @@
                       style:left={`${note.leftPercent}%`}
                       style:color={note.color}
                       aria-hidden="true"
-                    ></span>
+                    ><Lesson11NoteFace /></span>
                   {/each}
                 </div>
 
@@ -1015,13 +1056,18 @@
                     style:top={`${rowCenter(note.rowIndex)}%`}
                     style:left={`${note.leftPercent}%`}
                     style:color={pitchRows[note.rowIndex]?.hex ?? '#6a5140'}
-                    aria-label={`Note ${index + 1}: drag up or down`}
+                    data-mlt-placement={dragTarget === 'line'
+                      ? (getRowAnswer(note.rowIndex) === dragTarget ? 'correct' : 'pending')
+                      : undefined}
+                    aria-label={`Note ${index + 1}: drag up or down${dragTarget === 'line'
+                      ? (getRowAnswer(note.rowIndex) === dragTarget ? ', on a line' : ', still needs a line')
+                      : ''}`}
                     disabled={dragLocked || !isPlaying}
                     onpointerdown={(event) => handleDragPointerDown(event, note.id)}
                     onpointermove={(event) => handleDragPointerMove(event, note.id)}
                     onpointerup={(event) => handleDragPointerUp(event, note.id)}
                     onpointercancel={(event) => handleDragPointerCancel(event, note.id)}
-                  ></button>
+                  ><Lesson11NoteFace /></button>
                 {/each}
                 </div>
               {/if}
@@ -1060,6 +1106,12 @@
   .avatar-answer-anchor {
     position: relative;
     width: min(18rem, 100%);
+  }
+
+  .avatar-over-grid {
+    position: relative;
+    z-index: 3;
+    pointer-events: none;
   }
 
   .lines-spaces-workspace {

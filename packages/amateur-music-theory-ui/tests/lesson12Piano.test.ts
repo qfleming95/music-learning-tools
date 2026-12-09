@@ -7,6 +7,7 @@ import { fullRowData } from '@mlt/pitch-data';
 import { lessonPacing } from '@mlt/lesson-kit';
 import { pianoLessonRange, pianoWhiteKeys } from '../src/lesson12PianoRange';
 import { blackKeyIntroduction } from '../src/lesson12BlackKeys';
+import { standaloneToneWaveform } from '../src/lessonTimbres';
 
 const source = await readFile(new URL('../src/PitchLesson12Section.svelte', import.meta.url), 'utf8');
 const script = ts.createSourceFile('scene.ts', source.split('<script lang="ts">')[1].split('</script>')[0], ts.ScriptTarget.Latest, true);
@@ -33,9 +34,10 @@ function silentVoice() {
 function harness(target?: string) {
   const events: string[] = [];
   const environment: any = {
-    sequenceToken: 1, seeking: Boolean(target), lessonPacing, showPiano: false, pianoEntering: false,
+    sequenceToken: 1, seeking: Boolean(target), lessonPacing, standaloneToneWaveform, showPiano: false, pianoEntering: false,
     pianoSlideVersion: 0, resolvePianoArrival: null, pianoPlayback: false,
     visiblePianoLabelMidi: new Set(), activeVoice: null, pianoVoice: null, volume: 72,
+    narrationText: '', upperNarrationText: '', animateSpeechPromotion: false, highlightUnnamedPitches: false,
     gridKind: '', letterLegendOnly: false, accidentalMode: {}, displayNotes: [], activeToneNote: null,
     layoutGridColumnCount: pianoLessonRange.gridColumns, pianoWhiteKeys,
     sourceRowByTone: new Map(fullRowData.map(row => [row.toneNote, row])),
@@ -45,7 +47,8 @@ function harness(target?: string) {
       if (`${cue}/${action}` === target) environment.seeking = false;
       if (!environment.seeking) events.push(`mark:${action}`);
     },
-    say: async () => {}, waitMs: async (_ms: number, token: number) => token === environment.sequenceToken,
+    say: async (text: string) => { environment.narrationText = text; },
+    waitMs: async (_ms: number, token: number) => token === environment.sequenceToken,
     waitForPlayback: async (token: number) => token === environment.sequenceToken,
     ensureAudioContext: async () => ({ currentTime: 10, createOscillator: () => silentVoice().oscillator, createGain: () => silentVoice().gain }),
     audioOutput: { connect() {}, forget() {} }, createLessonPianoVoice: silentVoice,
@@ -61,7 +64,37 @@ function harness(target?: string) {
   return { environment, events };
 }
 
-test('1.2.5.a.3 waits for the keyboard arrival before synchronized replay', async () => {
+test('the white-key introduction replays the piano before highlighting the unnamed pitches', async () => {
+  const { environment: e, events } = harness();
+  const say = e.say;
+  const bubbles: Array<[string, string, boolean]> = [];
+  e.say = async (text: string) => {
+    await say(text);
+    bubbles.push([e.upperNarrationText, text, e.highlightUnnamedPitches]);
+    if (bubbles.length === 3) e.sequenceToken++;
+  };
+  const run = e.runAccidentals(1);
+  await flush();
+  e.pianoArrived(e.pianoSlideVersion, 1);
+  await run;
+  assert.deepEqual(events, [
+    'mark:letter-names',
+    'mark:grid-playback',
+    `play:${pianoWhiteKeys.join(',')}:false`,
+    'mark:piano',
+    'mark:piano-playback',
+    `play:${pianoWhiteKeys.join(',')}:true`,
+    'mark:remaining-pitches',
+  ]);
+  const pianoPrompt = 'On a piano, these are all the white keys.';
+  assert.deepEqual(bubbles, [
+    ['', 'We are now familiar with notes that have simple letter names.', false],
+    ['', pianoPrompt, false],
+    [pianoPrompt, "but we're still missing names for five pitches", true],
+  ]);
+});
+
+test('the white-key demonstration waits for the keyboard arrival before synchronized replay', async () => {
   const { environment: e, events } = harness();
   const run = e.runAccidentals(1);
   await flush();
@@ -179,7 +212,7 @@ test('Inspector seeks restore earlier key labels silently, while canceled playba
   assert.equal(e.visiblePianoLabelMidi.size, 0, 'stale seek tokens cannot restore labels');
 });
 
-test('the Section completes inside b after the black-key passage', async () => {
+test('the Section completes inside f after the black-key passage', async () => {
   const { environment: e, events } = harness('white-keys/piano-playback');
   e.runBlackKeysIntroduction = async () => { events.push('black-key-passage'); };
   e.finishSection = async () => { events.push('complete'); };

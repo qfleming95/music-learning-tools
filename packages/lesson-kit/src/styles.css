@@ -46,6 +46,14 @@
   box-shadow: 0 0 1.5px var(--mlt-lesson-incorrect-color, #d0a92f);
 }
 
+.mlt-lesson-note[data-mlt-placement="pending"] {
+  box-shadow: 0 0 0 2px #c47913, 0 0 8px 3px rgb(255 182 56 / 65%);
+}
+
+.mlt-lesson-note[data-mlt-placement="correct"] {
+  box-shadow: 0 0 0 2px #238852, 0 0 10px 4px rgb(74 207 124 / 75%);
+}
+
 .mlt-lesson-note-label {
   color: var(--text-notation, #212529);
   font-family: var(--typography-notation-label-font-family, 'Atkinson Hyperlegible Next', system-ui, sans-serif);

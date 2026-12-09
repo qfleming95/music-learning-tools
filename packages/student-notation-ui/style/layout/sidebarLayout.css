@@ -220,6 +220,11 @@ body.sidebar-open #sidebar {
   flex: 0 0 auto;
 }
 
+#experimental-c-line-toggle[aria-pressed="true"] {
+  border-color: var(--c-border-strong);
+  box-shadow: inset 0 0 0 1px var(--c-border-strong);
+}
+
 .sidebar-visibility-button .sidebar-button-text {
   font: inherit;
   color: inherit;

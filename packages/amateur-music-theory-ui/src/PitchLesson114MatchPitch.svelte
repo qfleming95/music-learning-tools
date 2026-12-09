@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { standaloneToneWaveform } from './lessonTimbres';
+  import { repeatedQuestionPrompt } from './repeatedQuestionPrompt';
+  import Lesson11NoteFace from './Lesson11NoteFace.svelte';
   import { createLessonQuestion } from '@mlt/lesson-kit';
   const questionNarration = createLessonQuestion(cancelLessonAvatarSpeech, setLessonAvatarThinking);
   import "@mlt/lesson-kit/styles.css";
@@ -11,6 +14,7 @@
   import { lessonInspectorKey, type LessonCue, type LessonInspector } from './lessonInspector.svelte';
   import LessonAvatarDock from './LessonAvatarDock.svelte';
   import { setLessonAvatarThinking, cancelLessonAvatarSpeech, speakWithLessonAvatar } from './lessonAvatar';
+  import { pitchMatchExample } from './lesson11PitchData';
   import type { LessonSection } from './lessons';
 
   const audioOutput = createLessonAudioOutput();
@@ -80,51 +84,48 @@
   const viewportRowCount = Math.max(1, viewportEndRow - viewportStartRow + 1);
   const gridColumnCount = 34;
   const fallbackCellSize = 16;
-  const singingConfig: SingingModeConfig = { pitchHistory: [] };
-  const introductoryNotes = ['A2', 'D3', 'F4', 'A5'] as const;
-  const firstChoiceNotes = ['A2', 'D3', 'F4', 'A5'] as const;
-  const introductorySourceNote = 'F4';
+  const singingConfig: SingingModeConfig = { pitchHistory: [], continuousRedraw: false };
+  const { gridNotes: introductoryNotes, sourceNote: introductorySourceNote } = pitchMatchExample;
+  const firstChoiceNotes = introductoryNotes;
   const introductoryCycle = { gridNotes: firstChoiceNotes, sourceNote: introductorySourceNote };
   const introductoryPrompt = 'Click the matching note on the grid.';
   const samePitchStatement = '...have the same pitch.';
-  const questions: MatchQuestion[] = [
+  const questions: MatchQuestion[] = ([
     {
       id: 'match-1',
       gridNotes: ['F3', 'E5'],
       sourceNote: 'E5',
-      prompt: 'Click the matching note again.',
     },
     {
       id: 'match-2',
       gridNotes: ['D3', 'B4'],
       sourceNote: 'D3',
-      prompt: 'Click the matching note again.',
     },
     {
       id: 'match-3',
       gridNotes: ['A2', 'B2', 'D3'],
       sourceNote: 'D3',
-      prompt: 'Click the matching note again.',
     },
     {
       id: 'match-4',
       gridNotes: ['B3', 'C4', 'A4'],
       sourceNote: 'C4',
-      prompt: 'Click the matching note again.',
     },
     {
       id: 'match-5',
       gridNotes: ['A2', 'E3', 'G3', 'C5'],
       sourceNote: 'G3',
-      prompt: 'Click the matching note again.',
     },
     {
       id: 'match-6',
       gridNotes: ['C3', 'A3', 'E4', 'G4'],
       sourceNote: 'G4',
-      prompt: 'Click the matching note again.',
     },
-  ];
+  ] as const).map((question, index) => ({
+    ...question,
+    // The introductory choice is the first question in this exercise.
+    prompt: repeatedQuestionPrompt(index + 1, 'Click the matching note again.', 'Find the match.'),
+  }));
 
   const cuePlan: LessonCue[] = [
     cue('demonstrate-match', 'Hear and see a matching pitch', [
@@ -387,7 +388,7 @@
     const peak = 0.045;
     const voice: ActiveVoice = { oscillator, gain, stopped: false };
 
-    oscillator.type = 'sawtooth';
+    oscillator.type = standaloneToneWaveform;
     oscillator.frequency.setValueAtTime(frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.025);
@@ -889,7 +890,7 @@
           class={`mlt-lesson-note match-note match-note--source ${sourceNoteActive ? 'is-active' : ''}`}
           use:lessonNoteAppearance={{ cellWidth: cellSize, audioOutput, frequency: sourceRow?.frequency, active: sourceNoteActive }}
           style:color={sourceRow?.hex ?? '#6a5140'}
-        ></span>
+        ><Lesson11NoteFace /></span>
       </div>
     {/if}
     </div>
@@ -943,7 +944,7 @@
                   aria-label={`Choose pitch ${toneNote}`}
                   disabled={answerLocked || !isPlaying || phase === 'demonstration' || phase === 'complete'}
                   on:click={() => void handleGridNoteClick(index)}
-                ></button>
+                ><Lesson11NoteFace /></button>
               {/each}
 
               {#if sourceLanded && visibleSourceNote && landedBesideGridIndex !== null && !sourceFlightNote}
@@ -957,7 +958,7 @@
                   style:left={`${getLandedSourceLeft(landedBesideGridIndex, visibleGridNotes.length)}%`}
                   style:color={sourceRow?.hex ?? '#6a5140'}
                   aria-hidden="true"
-                ></span>
+                ><Lesson11NoteFace /></span>
               {/if}
             </div>
           {/if}
@@ -979,7 +980,7 @@
     style:--flight-end-y={`${sourceFlightNote.endY}px`}
     style:color={sourceFlightNote.color}
     aria-hidden="true"
-  ></span>
+  ><Lesson11NoteFace /></span>
 {/if}
 
 <style>

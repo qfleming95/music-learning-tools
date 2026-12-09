@@ -30,6 +30,7 @@ export interface HorizontalLinesConfig {
   /** Optional color for the emphasized solid reference line. */
   horizontalGridReferenceLineColor?: string;
   horizontalGridAccent?: PitchGridBaseProps['horizontalGridAccent'];
+  horizontalGridTonicPitchClass?: number;
   /** Optional color for the ordinary solid pitch lines. */
   horizontalGridDefaultLineColor?: string;
   /** Optional pixel width for the ordinary solid pitch lines. */
@@ -279,6 +280,7 @@ export function drawHorizontalLines(
     horizontalGridReferencePitchClass,
     horizontalGridReferenceLineColor = '#adb5bd',
     horizontalGridAccent,
+    horizontalGridTonicPitchClass,
     horizontalGridDefaultLineColor = '#ced4da',
     horizontalGridDefaultLineWidth,
     horizontalGridDashedLineWidth,
@@ -289,6 +291,10 @@ export function drawHorizontalLines(
       ? normalizePitchClass(horizontalGridReferencePitchClass)
       : 0
   );
+  const studentNotation = horizontalGridStyle === 'student-notation';
+  const tonicPitchClass = studentNotation && horizontalGridTonicPitchClass !== undefined
+    ? normalizePitchClass(horizontalGridTonicPitchClass)
+    : referencePitchClass;
 
   logHorizontalGridMetrics(ctx, cellHeight);
 
@@ -306,8 +312,9 @@ export function drawHorizontalLines(
 
     const accent = horizontalGridAccent?.midi === row.midi ? horizontalGridAccent : undefined;
     const intervalFromReference = accent ? 0 : (pitchClass - referencePitchClass + 12) % 12;
-    if (SKIPPED_INTERVALS_FROM_REFERENCE.has(intervalFromReference)) continue;
-    if (horizontalGridStyle !== 'student-notation' && FILLED_INTERVAL_BORDER_INTERVALS.has(intervalFromReference)) continue;
+    const isTonic = studentNotation && pitchClass === tonicPitchClass;
+    if (!isTonic && SKIPPED_INTERVALS_FROM_REFERENCE.has(intervalFromReference)) continue;
+    if (!studentNotation && FILLED_INTERVAL_BORDER_INTERVALS.has(intervalFromReference)) continue;
 
     const style = getLineStyleFromInterval(
       intervalFromReference,
@@ -318,17 +325,16 @@ export function drawHorizontalLines(
       horizontalGridDashedLineWidth
     );
 
-    if (horizontalGridStyle === 'student-notation') {
+    if (studentNotation) {
       style.lineWidth = intervalFromReference === 0 ? 3.33 : 1;
       style.dash = intervalFromReference === 4 ? [5, 5] : [];
-      style.color = intervalFromReference === 0 ? 'rgba(255, 0, 0, 0.9)'
-        : intervalFromReference === 7 ? '#dee2e6'
+      style.color = intervalFromReference === 7 ? '#dee2e6'
         : intervalFromReference === 4 ? '#adb5bd' : '#ced4da';
     }
 
     if (style.fillRow) {
       // Use the same tuned edges as the legend, including for transposed G bands.
-      const { top, bottom } = horizontalGridStyle === 'student-notation'
+      const { top, bottom } = studentNotation
         ? { top: y - cellHeight / 2, bottom: y + cellHeight / 2 }
         : getPitchRowBounds(rowIndex, fullRowData, coords, cellHeight);
       if (bottom < 0 || top > viewportHeight) continue;
@@ -336,18 +342,18 @@ export function drawHorizontalLines(
       ctx.fillStyle = style.color;
       ctx.fillRect(startX, top, finalEndX - startX, bottom - top);
       ctx.restore();
-    } else {
-      if (y < -10 || y > viewportHeight + 10) continue;
-      // Stroke line styles (legacy C/E/default behavior), now tonic-relative when configured.
-      ctx.beginPath();
-      ctx.moveTo(startX, y);
-      ctx.lineTo(finalEndX, y);
-      ctx.lineWidth = style.lineWidth;
-      ctx.strokeStyle = accent?.color ?? style.color;
-      ctx.setLineDash(style.dash);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (!isTonic) continue;
     }
+
+    if (y < -10 || y > viewportHeight + 10) continue;
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.lineTo(finalEndX, y);
+    ctx.lineWidth = isTonic ? 3.33 : style.lineWidth;
+    ctx.strokeStyle = accent?.color ?? (isTonic ? 'rgba(255, 0, 0, 0.9)' : style.color);
+    ctx.setLineDash(isTonic ? [] : style.dash);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 }
 

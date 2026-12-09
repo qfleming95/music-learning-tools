@@ -6,7 +6,7 @@ import {
   type SpeakOptions,
   type TalkingAvatarController,
 } from '@mlt/talking-avatar';
-import { createGrammyVoiceSelection, isGrammyVoice } from './grammyVoice';
+import { createGrammyVoiceSelection, isGrammyVoice, prepareGrammySpeech } from './grammyVoice';
 
 export type LessonAvatarCharacter = 'grammy';
 type LessonSpeakOptions = SpeakOptions & { wave?: boolean };
@@ -113,7 +113,7 @@ export async function speakWithLessonAvatar(
           report?.('error', `Preferred male voice unavailable; using ${voice.name}.`);
         }
       }
-      await speakingAvatar.speak(message, {
+      await speakingAvatar.speak(prepareGrammySpeech(message), {
         ...options,
         voiceURI: voice.voiceURI,
         lang: voice.lang,

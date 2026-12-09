@@ -4,10 +4,6 @@
   import LessonPauseOverlay from './LessonPauseOverlay.svelte';
   import { createLessonInspector, lessonInspectorKey } from './lessonInspector.svelte';
   import LessonProgress from './LessonProgress.svelte';
-  import PitchLesson11Scene from './PitchLesson11Scene.svelte';
-  import PitchLesson12Scene from './PitchLesson12Scene.svelte';
-  import PitchLesson13Scene from './PitchLesson13Scene.svelte';
-  import PitchLesson14Scene from './PitchLesson14Scene.svelte';
   import {
     cancelLessonAvatarSpeech,
     disposeLessonAvatar,
@@ -15,11 +11,13 @@
     resumeLessonAvatar,
     setLessonAvatarVolume,
   } from './lessonAvatar';
-  import { getLessonDefinition } from './lessons';
+  import { getLessonDefinition, getLessonEntryStep, getLessonMusicalIntro } from './lessons';
   import { lessonProgress } from './lessonProgress';
+  import type { LessonResult } from './lessonScene';
   import { lessonVolume } from './lessonVolume';
 
   export let lessonCode: string;
+  export let entrySectionId: string | undefined = undefined;
   const inspector = createLessonInspector();
   setContext(lessonInspectorKey, inspector);
 
@@ -37,29 +35,39 @@
   let segmentResetSignal = 0;
   let finalSectionComplete = false;
   let lessonOutroComplete = false;
+  let completedGameScore: number | undefined;
 
   $: lesson = getLessonDefinition(lessonCode);
+  $: musicalIntro = getLessonMusicalIntro(lessonCode);
+  $: minimumStep = musicalIntro ? 0 : 1;
   $: totalSteps = lesson?.sections.length ?? 0;
   $: currentSection = lesson ? lesson.sections[currentStep - 1] : null;
   $: isShellOnlyCanvas = lesson?.canvasLayout === 'shell-only';
-  $: isIntervalLesson = ['1.3', '3.1', '3.2', '3.3'].includes(lessonCode);
-  $: hasCustomScene = lesson?.code === '1.1' || lesson?.code === '1.2' || isIntervalLesson || lesson?.code === '1.4';
-  $: if (lesson && lesson.code !== lastLessonCode) {
-    lastLessonCode = lesson.code;
-    currentStep = lesson.code === '1.1' ? 0 : 1;
-    volumeOpen = false;
-    isPlaying = true;
-    actionSkipSignal = 0;
-    segmentResetSignal = 0;
-    finalSectionComplete = false;
-    lessonOutroComplete = false;
+  $: isPitchNamingLesson = lesson?.code === '1.2' || lesson?.code === '1.3';
+  $: isIntervalLesson = ['1.4', '1.5', '1.6', '3.1', '3.3', '3.4'].includes(lessonCode);
+  $: hasCustomScene = lesson?.code === '1.1' || isPitchNamingLesson || isIntervalLesson || lesson?.code === '2.1';
+  $: if (lesson) {
+    const step = getLessonEntryStep(lesson, entrySectionId);
+    if (lesson.code === lastLessonCode) {
+      selectStep(step);
+    } else {
+      lastLessonCode = lesson.code;
+      if (typeof window !== 'undefined') lessonProgress.recordAttempt(lesson.code);
+      currentStep = step;
+      volumeOpen = false;
+      isPlaying = true;
+      actionSkipSignal = 0;
+      segmentResetSignal = 0;
+      finalSectionComplete = false;
+      lessonOutroComplete = false;
+    }
   }
   $: setLessonAvatarVolume(volume);
   $: lessonVolume.set(volume);
   $: inspector.setSection(currentSection?.code ?? `${lessonCode}.0`, currentSection?.label ?? 'Musical introduction');
   $: inspector.setPaused(!isPlaying);
-  $: inspectorSections = lesson?.code === '1.1'
-    ? [{ id: 'musical-introduction', code: '1.1.0', label: 'Musical introduction', description: '' }, ...lesson.sections]
+  $: inspectorSections = lesson && musicalIntro
+    ? [musicalIntro, ...lesson.sections]
     : lesson?.sections ?? [];
 
   function restartSection(): void {
@@ -81,7 +89,6 @@
 
   function selectStep(step: number): void {
     if (!lesson) return;
-    const minimumStep = lesson.code === '1.1' ? 0 : 1;
     const nextStep = Math.max(minimumStep, Math.min(step, lesson.sections.length));
     if (nextStep === currentStep) return;
     cancelLessonAvatarSpeech();
@@ -117,9 +124,10 @@
     finalSectionComplete = true;
   }
 
-  function completeLessonOutro(): void {
+  function completeLessonOutro(result?: LessonResult): void {
     if (!lesson) return;
     lessonProgress.complete(lesson.code);
+    completedGameScore = result?.score;
     finalSectionComplete = true;
     lessonOutroComplete = true;
   }
@@ -136,6 +144,14 @@
     disposeLessonAvatar();
   });
 </script>
+
+{#snippet loadingScene()}
+  <p class="scene-loading" role="status">Loading lesson…</p>
+{/snippet}
+
+{#snippet loadError()}
+  <p role="alert">The lesson could not load. <button type="button" onclick={() => window.location.reload()}>Try again</button></p>
+{/snippet}
 
 <div class="amt-app lesson-canvas-app">
   <header class="canvas-toolbar app-card">
@@ -205,7 +221,7 @@
               type="button"
               aria-label="Previous lesson segment"
               title="Previous lesson segment"
-              disabled={currentStep <= (lesson.code === '1.1' ? 0 : 1)}
+              disabled={currentStep <= minimumStep}
               onclick={handlePreviousControl}
             >
               <span class="canvas-arrow-icon canvas-arrow-icon--left" aria-hidden="true"></span>
@@ -227,51 +243,76 @@
     {/if}
   </header>
 
-  <LessonWorkspace sections={inspectorSections} {currentStep} {isPlaying}
+  <LessonWorkspace sections={inspectorSections} firstStep={minimumStep} {currentStep} {isPlaying}
     onSelectSection={selectStep} onRestart={restartSection} onTogglePlayback={togglePlayback}>
-  {#key isIntervalLesson || lessonCode === '1.4' ? lessonCode : `${lessonCode}-${segmentResetSignal}`}
+  {#key isIntervalLesson || lessonCode === '2.1' ? lessonCode : `${lessonCode}-${segmentResetSignal}`}
   {#if lesson?.code === '1.1'}
-    <PitchLesson11Scene
-      {lesson}
-      {currentStep}
-      {isPlaying}
-      {volume}
-      {actionSkipSignal}
-      {segmentResetSignal}
-      onMusicalIntroComplete={completeMusicalIntro}
-      onSectionComplete={completeCurrentSection}
-      onFinalSectionComplete={completeFinalSection}
-      onLessonOutroComplete={completeLessonOutro}
-    />
-  {:else if lesson?.code === '1.2'}
-    <PitchLesson12Scene
-      {lesson}
-      {currentStep}
-      {isPlaying}
-      {volume}
-      onSectionComplete={completeCurrentSection}
-      onLessonComplete={completeLessonOutro}
-    />
+    {#await import('./PitchLesson11Scene.svelte')}
+      {@render loadingScene()}
+    {:then { default: PitchLesson11Scene } }
+      <PitchLesson11Scene
+        {lesson}
+        {currentStep}
+        {isPlaying}
+        {volume}
+        {actionSkipSignal}
+        {segmentResetSignal}
+        onMusicalIntroComplete={completeMusicalIntro}
+        onSectionComplete={completeCurrentSection}
+        onFinalSectionComplete={completeFinalSection}
+        onLessonOutroComplete={completeLessonOutro}
+      />
+    {:catch}
+      {@render loadError()}
+    {/await}
+  {:else if lesson && isPitchNamingLesson}
+    {#await import('./PitchLesson12Scene.svelte')}
+      {@render loadingScene()}
+    {:then { default: PitchLesson12Scene } }
+      <PitchLesson12Scene
+        {lesson}
+        {currentStep}
+        {isPlaying}
+        {volume}
+        onMusicalIntroComplete={completeMusicalIntro}
+        onSectionComplete={completeCurrentSection}
+        onLessonComplete={completeLessonOutro}
+      />
+    {:catch}
+      {@render loadError()}
+    {/await}
   {:else if lesson && isIntervalLesson}
-    <PitchLesson13Scene
-      {lesson}
-      {currentStep}
-      {isPlaying}
-      {volume}
-      resetSignal={segmentResetSignal}
-      onSectionComplete={completeCurrentSection}
-      onLessonComplete={completeLessonOutro}
-    />
-  {:else if lesson?.code === '1.4'}
-    <PitchLesson14Scene
-      {lesson}
-      {currentStep}
-      {isPlaying}
-      {volume}
-      resetSignal={segmentResetSignal}
-      onSectionComplete={completeCurrentSection}
-      onLessonComplete={completeLessonOutro}
-    />
+    {#await import('./PitchLesson13Scene.svelte')}
+      {@render loadingScene()}
+    {:then { default: PitchLesson13Scene } }
+      <PitchLesson13Scene
+        {lesson}
+        {currentStep}
+        {isPlaying}
+        {volume}
+        resetSignal={segmentResetSignal}
+        onSectionComplete={completeCurrentSection}
+        onLessonComplete={completeLessonOutro}
+      />
+    {:catch}
+      {@render loadError()}
+    {/await}
+  {:else if lesson?.code === '2.1'}
+    {#await import('./PitchLesson14Scene.svelte')}
+      {@render loadingScene()}
+    {:then { default: PitchLesson14Scene } }
+      <PitchLesson14Scene
+        {lesson}
+        {currentStep}
+        {isPlaying}
+        {volume}
+        resetSignal={segmentResetSignal}
+        onSectionComplete={completeCurrentSection}
+        onLessonComplete={completeLessonOutro}
+      />
+    {:catch}
+      {@render loadError()}
+    {/await}
   {:else if lesson && !isShellOnlyCanvas}
     <section class="canvas-title-card app-card">
       <p class="canvas-title-kicker">Lesson {lesson.code} | {lesson.trail.join(' / ')}</p>
@@ -352,7 +393,12 @@
       >
         <p class="lesson-complete-kicker">Lesson complete</p>
         <h2 id="lesson-complete-title">Bravo!</h2>
-        <p>You completed Lesson {lesson?.code}.</p>
+        {#if completedGameScore !== undefined}
+          <p>Final score <strong>{completedGameScore.toLocaleString()}</strong>.</p>
+          <button type="button" class="canvas-nav-button" onclick={restartSection}>Play again</button>
+        {:else}
+          <p>You completed Lesson {lesson?.code}.</p>
+        {/if}
         <a class="canvas-nav-button canvas-nav-button--primary canvas-nav-link" href={portalHref}>
           Return to Amateur Music Theory
         </a>
@@ -362,6 +408,14 @@
 </div>
 
 <style>
+  .scene-loading {
+    animation: reveal-loading 1ms step-end 250ms backwards;
+  }
+  @keyframes reveal-loading {
+    from { visibility: hidden; }
+    to { visibility: visible; }
+  }
+
   .lesson-canvas-app {
     gap: 1rem;
   }

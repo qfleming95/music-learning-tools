@@ -39,6 +39,8 @@ const IMG_STYLES = `
   object-fit: contain;
 `;
 
+const preloads = new WeakMap<AvatarAssetSet, Promise<void>>();
+
 /**
  * Create the avatar DOM view component
  */
@@ -63,20 +65,21 @@ export function createAvatarViewDom(
   mount.appendChild(container);
 
   // Track preload status
-  const preloadedImages = new Map<string, HTMLImageElement>();
   let currentKey: AvatarAssetKey = "smile_nowave";
 
   const preload = (): Promise<void> => {
+    const cached = preloads.get(assets);
+    if (cached) return cached;
     const keys = Object.keys(assets) as AvatarAssetKey[];
     const promises = keys.map((key) => {
       return new Promise<void>((resolve) => {
         const preloadImg = new Image();
         preloadImg.onload = () => {
-          preloadedImages.set(key, preloadImg);
           resolve();
         };
         preloadImg.onerror = () => {
           // Still resolve on error to not block
+          preloads.delete(assets);
           console.warn(`Failed to preload avatar asset: ${key}`);
           resolve();
         };
@@ -84,7 +87,9 @@ export function createAvatarViewDom(
       });
     });
 
-    return Promise.all(promises).then(() => undefined);
+    const loading = Promise.all(promises).then(() => undefined);
+    preloads.set(assets, loading);
+    return loading;
   };
 
   const setSvg = (key: AvatarAssetKey): void => {
@@ -130,7 +135,6 @@ export function createAvatarViewDom(
   };
 
   const dispose = (): void => {
-    preloadedImages.clear();
     if (container.parentNode) {
       container.parentNode.removeChild(container);
     }

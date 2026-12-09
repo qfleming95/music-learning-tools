@@ -9,7 +9,7 @@
    * - 'highway': Note highway with flowing targets (Singing Trainer - Guitar Hero)
    */
 
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import type {
     PitchGridMode,
     PitchGridViewport,
@@ -100,6 +100,7 @@
     horizontalGridStyle?: 'default' | 'student-notation';
     horizontalGridReferenceLineColor?: string;
     horizontalGridAccent?: PitchGridBaseProps['horizontalGridAccent'];
+    horizontalGridTonicPitchClass?: number;
     horizontalGridDefaultLineColor?: string;
     horizontalGridDefaultLineWidth?: number;
     horizontalGridDashedLineWidth?: number;
@@ -167,6 +168,7 @@
     horizontalGridReferencePitchClass = null,
     horizontalGridReferenceLineColor = '#adb5bd',
     horizontalGridAccent,
+    horizontalGridTonicPitchClass,
     horizontalGridDefaultLineColor = '#ced4da',
     horizontalGridDefaultLineWidth,
     horizontalGridDashedLineWidth,
@@ -293,6 +295,7 @@
         horizontalGridReferencePitchClass,
         horizontalGridReferenceLineColor,
         horizontalGridAccent,
+        horizontalGridTonicPitchClass,
         horizontalGridDefaultLineColor,
         horizontalGridDefaultLineWidth,
         horizontalGridDashedLineWidth,
@@ -802,6 +805,7 @@
       horizontalGridReferencePitchClass,
       horizontalGridReferenceLineColor,
       horizontalGridAccent,
+      horizontalGridTonicPitchClass,
       horizontalGridDefaultLineColor,
       horizontalGridDefaultLineWidth,
       horizontalGridDashedLineWidth,
@@ -835,6 +839,8 @@
   // ============================================================================
   // Animation Loop (for singing/highway modes)
   // ============================================================================
+
+  const continuousRedraw = $derived(isHighwayMode || (isSingingMode && singingConfig?.continuousRedraw !== false));
 
   function startAnimationLoop(): void {
     if (animationFrameId) return;
@@ -889,7 +895,7 @@
     render();
 
     // Start animation loop for real-time modes
-    if (isSingingMode || isHighwayMode) {
+    if (continuousRedraw) {
       startAnimationLoop();
     }
   }
@@ -930,6 +936,7 @@
     void horizontalGridReferencePitchClass;
     void horizontalGridReferenceLineColor;
     void horizontalGridAccent;
+    void horizontalGridTonicPitchClass;
     void horizontalGridDefaultLineColor;
     void horizontalGridDefaultLineWidth;
     void horizontalGridDashedLineWidth;
@@ -944,7 +951,7 @@
     void legendOctaveLabelProgress;
     void hiddenLegendMidi;
 
-    if (ctx && isNotationMode) {
+    if (ctx && !continuousRedraw) {
       render();
     }
   });
@@ -953,11 +960,10 @@
   $effect(() => {
     void mode; // Track mode changes
 
-    if (isSingingMode || isHighwayMode) {
+    if (continuousRedraw) {
       startAnimationLoop();
     } else {
       stopAnimationLoop();
-      if (ctx) render();
     }
   });
 
@@ -971,7 +977,7 @@
     void legendRightCanvas;
 
     if (ctx && mainCanvas) {
-      setupCanvas();
+      untrack(setupCanvas);
     }
   });
 </script>

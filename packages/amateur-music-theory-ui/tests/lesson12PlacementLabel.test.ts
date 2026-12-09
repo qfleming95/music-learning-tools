@@ -76,7 +76,7 @@ test('naming-practice wrong guesses use the current spelling without octave numb
   for (const [mode, label] of [
     [{ sharp: true, flat: false }, 'C♯'],
     [{ sharp: false, flat: true }, 'D♭'],
-    [{ sharp: true, flat: true }, 'D♭ / C♯'],
+    [{ sharp: true, flat: true }, 'D♭/C♯'],
   ]) {
     const { e, completePlayback } = harness();
     e.section.id = 'naming-practice'; e.freeColumnPlacement = false; e.accidentalMode = mode;

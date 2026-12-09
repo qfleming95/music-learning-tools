@@ -13,10 +13,10 @@ import {
   isScalePlacementCorrect, getScaleCheckpoint, getScaleSeekTarget, getScaleBubbleCheckpoint,
 } from '../src/lesson14Scale';
 
-test('Lesson 1.4 registers eight Sections and every action is seekable', () => {
-  const lesson = lessonDefinitions.find(lesson => lesson.code === '1.4')!;
+test('Lesson 2.1 registers eight Sections and every action is seekable', () => {
+  const lesson = lessonDefinitions.find(lesson => lesson.code === '2.1')!;
   assert.equal(lesson.title, 'Building the Diatonic Scale');
-  assert.deepEqual(lesson.sections.map(section => section.code), Array.from({ length: 8 }, (_, index) => `1.4.${index + 1}`));
+  assert.deepEqual(lesson.sections.map(section => section.code), Array.from({ length: 8 }, (_, index) => `2.1.${index + 1}`));
   assert.deepEqual(lesson.sections.map(section => section.id), Object.keys(scalePlans));
   for (const plan of Object.values(scalePlans)) {
     assert.equal(new Set(plan.cues.map(cue => cue.id)).size, plan.cues.length);
@@ -30,7 +30,7 @@ test('Lesson 1.4 registers eight Sections and every action is seekable', () => {
   }
 });
 
-test('1.4.3–1.4.7 use C4–C5 without octave labels, while the repetition keeps its full range', () => {
+test('2.1.3–2.1.7 use C4–C5 without octave labels, while the repetition keeps its full range', () => {
   for (const id of ['scale-intervals', 'find-major-seconds', 'find-minor-seconds', 'scale-pattern', 'build-scale']) {
     assert.equal(scalePlans[id].lowMidi, 60);
     assert.equal(scalePlans[id].highMidi ?? 72, 72);
@@ -61,9 +61,9 @@ test('F4–F5 uses B♭ and the same pattern, and restores the expanded range af
   }
   for (const columns of [20, 28]) for (let index = 1; index < 8; index++) {
     assert.ok(isScalePlacementCorrect(index, fDiatonicMidi[index], scaleColumn(index, columns), columns, fDiatonicMidi));
-    assert.ok(!isScalePlacementCorrect(index, fDiatonicMidi[index], scaleColumn(index, columns) - 1, columns, fDiatonicMidi));
+    assert.ok(isScalePlacementCorrect(index, fDiatonicMidi[index], scaleColumn(index, columns) - 1, columns, fDiatonicMidi, false));
   }
-  assert.ok(!isScalePlacementCorrect(3, 71, scaleColumn(3, 20), 20, fDiatonicMidi), 'B natural cannot replace B♭');
+  assert.ok(!isScalePlacementCorrect(3, 71, scaleColumn(3, 20) - 1, 20, fDiatonicMidi, false), 'B natural cannot replace B♭');
 });
 
 test('C4 through C5 has seven distinct pitch classes and the requested interval pattern', () => {
@@ -78,7 +78,7 @@ test('C4 through C5 has seven distinct pitch classes and the requested interval 
   }
 });
 
-test('the opening starts empty, stacks the requested text, and carries its final notes into 1.4.2', () => {
+test('the opening starts empty, stacks the requested text, and carries its final notes into 2.1.2', () => {
   const plan = scalePlans['scale-introduction'];
   const expected = ['A scale, put simply, is a group of notes.',
     'There are many scales throughout human culture.',
@@ -99,7 +99,7 @@ test('the opening starts empty, stacks the requested text, and carries its final
     });
   }
   const entrance = plan.cues[2].steps[0];
-  assert.ok(entrance.kind === 'setup' && entrance.slideIn, 'the complete scale slides on in 1.4.1.c');
+  assert.ok(entrance.kind === 'setup' && entrance.slideIn, 'the complete scale slides on in 2.1.1.c');
   assert.deepEqual(getScaleCheckpoint(plan, 2, plan.cues[2].steps.length).notes, scalePlans['seven-notes'].initial.notes);
 });
 
@@ -132,6 +132,8 @@ test('building requires the pitch and next column, including pointer-to-center c
       const midi = diatonicMidi[index];
       assert.equal(isScalePlacementCorrect(index, midi, column, columns), true);
       assert.equal(isScalePlacementCorrect(index, midi, column - 1, columns), false);
+      assert.equal(isScalePlacementCorrect(index, midi, column - 1, columns, diatonicMidi, false), true);
+      assert.equal(isScalePlacementCorrect(index, midi + 1, column - 1, columns, diatonicMidi, false), false);
       assert.equal(isScalePlacementCorrect(index, midi + 1, column, columns), false);
       const row = rows.findIndex(row => row.midi === midi);
       const snapped = snapLessonPlacement(column * cellWidth, (row + 1) * cellWidth,

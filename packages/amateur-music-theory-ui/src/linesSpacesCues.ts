@@ -1,3 +1,4 @@
+import { repeatedQuestionPrompt } from './repeatedQuestionPrompt';
 import { lessonPacing, lessonScreenSlideMs } from '@mlt/lesson-kit';
 import type { LessonCue, LessonCueAction } from './lessonInspector.svelte';
 
@@ -64,6 +65,10 @@ export function getLinesSpacesCue<Id extends LinesSpacesCueId>(id: Id) {
   return cueGroups.find((cue) => cue.id === id)! as Extract<typeof cueGroups[number], { id: Id }>;
 }
 
+export function getLinesSpacesQuizPrompt(index: number): string {
+  return repeatedQuestionPrompt(index, getLinesSpacesCue('identify-line-space').prompt, 'Line, or space?');
+}
+
 export const lineToneSpecs = [
   ['Bb3', 'A sharp 3'],
   ['C4', 'C 4'],
@@ -127,6 +132,7 @@ export type LinesSpacesAction = LessonCueAction & {
   leadInMs?: number;
   index?: number;
   prompt?: string;
+  pose?: 'grid' | 'line' | 'space';
 };
 
 function actionsFor(cue: typeof cueGroups[number]): LinesSpacesAction[] {
@@ -144,17 +150,20 @@ function actionsFor(cue: typeof cueGroups[number]): LinesSpacesAction[] {
       return [
         { id: 'show-grid', kind: 'show-grid', title: 'Show the pitch grid',
           detail: 'Reveal the grid with input locked.', durationMs: cue.timing.reveal },
-        { ...speech(), id: 'name-grid', prompt: 'This, is the pitch GRID.' },
+        { ...speech(), id: 'name-grid', prompt: cue.prompt, pose: 'grid',
+          detail: 'From his starting position, Grammy points toward the grid at 22° above horizontal while speaking.' },
         { id: 'glow-grid', kind: 'glow-grid', title: 'Glow the whole pitch grid',
           detail: `Highlight the entire grid for ${cue.timing.glow} ms.`, durationMs: cue.timing.glow },
         { id: 'grid-glow-off', kind: 'hide-lines', title: 'Stop the grid glow',
           detail: 'Return the grid to its normal appearance.', durationMs: cue.timing.afterGlow },
-        { ...speech(), id: 'name-lines', title: 'Grammy: “This grid has lines...”', prompt: 'This grid has lines...' },
+        { ...speech(), id: 'name-lines', title: 'Grammy: “This grid has lines...”', prompt: 'This grid has lines...', pose: 'line',
+          detail: 'Glide to point at a horizontal line, then speak while the lines glow.' },
         { id: 'glow', kind: 'show-lines', title: 'Glow the horizontal pitch lines',
           detail: `Highlight the horizontal lines for ${cue.timing.glow} ms.`, durationMs: cue.timing.glow },
         { id: 'glow-off', kind: 'hide-lines', title: 'Stop the line glow',
           detail: 'Return the lines to their normal appearance.', durationMs: cue.timing.afterGlow },
-        { ...speech(), id: 'name-spaces', title: 'Grammy: “...and spaces”', prompt: '...and spaces' },
+        { ...speech(), id: 'name-spaces', title: 'Grammy: “...and spaces”', prompt: '...and spaces', pose: 'space',
+          detail: 'Glide to point between two lines, then speak while the spaces glow.' },
         { id: 'glow-spaces', kind: 'glow-spaces', title: 'Glow the space rows',
           detail: `Highlight the spaces between horizontal lines for ${cue.timing.glow} ms.`, durationMs: cue.timing.glow },
         { id: 'space-glow-off', kind: 'hide-lines', title: 'Stop the space-row glow',
@@ -185,7 +194,7 @@ function actionsFor(cue: typeof cueGroups[number]): LinesSpacesAction[] {
           detail: 'Introduce the quiz before its first note appears. Retain this bubble above the question.' },
         ...quizToneSpecs.flatMap(([tone], index): LinesSpacesAction[] => [
           { id: `question-${index}`, kind: 'quiz-input', index,
-            title: `Question ${index + 1}: line or space? · ${tone}`,
+            title: `Question ${index + 1}: ${getLinesSpacesQuizPrompt(index)} · ${tone}`,
             detail: `Slide ${tone} in from the left screen edge over ${lessonScreenSlideMs} ms, retaining earlier notes. Unlock the Line / Space buttons and wait for the correct choice and entrance to finish. Underline “line” and “space” in the prompt.` },
           { id: `retry-${index}`, kind: 'quiz-retry', index,
             title: `If incorrect: “${quizRetry.prompt}”`,
@@ -287,11 +296,11 @@ function inspectorSummary(cue: typeof linesSpacesCues[number], action: LinesSpac
   switch (cue.id) {
     case 'introduce-pitch':
       if (action.id === 'show-grid') return summarize('Introduce the pitch grid',
-        'Show the grid, say “This, is the pitch GRID.”, glow the whole grid for 1200 ms, then stop the glow.');
+        'Show the grid. Grammy points from his starting position while saying “This, is the pitch GRID.” Then glow the whole grid for 1200 ms.');
       if (action.id === 'name-lines') return summarize('Introduce the horizontal lines',
-        'Say “This grid has lines...”, glow the horizontal lines for 1200 ms, then stop the glow.');
+        'Glide to the left edge of the grid to point at a line, then say “This grid has lines...” as the lines glow. Hold the glow for 1200 ms after speech.');
       return summarize('Introduce the spaces',
-        'Say “...and spaces”, glow the space rows for 1200 ms, then stop the glow.');
+        'Glide to point between the lines, then say “...and spaces” as the spaces glow. Hold the glow for 1200 ms after speech, then glide back before segment b.');
     case 'demonstrate-lines':
     case 'demonstrate-spaces':
       return summarize(`“${cue.prompt}” and reveal the notes`,
@@ -352,7 +361,8 @@ export function getLinesSpacesCheckpoint(cueId: string, actionId?: string) {
       && (action.id === 'lead-in' || action.kind === 'drag-input'),
     openingNarration: cue.id === 'introduce-pitch'
       ? cue.actions.slice(0, actionIndex + 1).filter((item) => item.prompt).at(-1)?.prompt ?? ''
-      : action.prompt ?? cue.prompt,
+      : cue.id === 'identify-line-space' && action.id !== 'learn-grid' && !quizReview
+        ? getLinesSpacesQuizPrompt(quizIndex) : action.prompt ?? cue.prompt,
     upperNarration: cue.id === 'identify-line-space' && action.id !== 'learn-grid' && !quizReview
       ? linesSpacesQuizIntroduction : '',
     visibleDemoNoteCount: isDemo

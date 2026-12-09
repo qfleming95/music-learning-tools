@@ -380,12 +380,23 @@ test('lesson placements snap to two-column circle positions and the nearest pitc
   assert.equal(snapLessonPlacement(10, 20, 280, 100, 1, 11), null);
 });
 
-test('the curriculum registers lessons 1.1 through 1.4 and the three Harmony lessons', () => {
-  assert.deepEqual(lessonDefinitions.map((lesson) => lesson.code), ['1.1', '1.2', '1.3', '1.4', '3.1', '3.2', '3.3']);
+test('the curriculum splits simple and chromatic pitch naming into separate lessons', () => {
+  assert.deepEqual(lessonDefinitions.map((lesson) => lesson.code), ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '3.1', '3.3', '3.4']);
+  const [, simple, chromatic] = lessonDefinitions;
+  assert.equal(simple.title, 'Naming Simple Pitches');
+  assert.equal(simple.sections.at(-1)?.code, '1.2.4');
+  assert.equal(chromatic.title, 'Naming Chromatic Pitches');
+  assert.deepEqual(chromatic.sections.map(section => [section.code, section.id]), [
+    ['1.3.1', 'accidentals'],
+    ['1.3.3', 'flat-practice'],
+    ['1.3.4', 'sharp-practice'],
+    ['1.3.2', 'naming-practice'],
+  ]);
 });
 
-test('every Lesson 1.2 subsection has uniquely addressable expected actions', () => {
-  const sections = lessonDefinitions.find((lesson) => lesson.code === '1.2')!.sections;
+test('every pitch naming subsection has uniquely addressable expected actions', () => {
+  const sections = lessonDefinitions.filter(lesson => lesson.code === '1.2' || lesson.code === '1.3')
+    .flatMap(lesson => lesson.sections);
   assert.deepEqual(Object.keys(lesson12Cues), sections.map((section) => section.id));
   for (const section of sections) {
     const plan = lesson12Cues[section.id];
@@ -412,6 +423,11 @@ test('Lesson 1.2 retry checkpoints resume at their question and retain the retry
 
 test('octave follow-up has one non-octave and two octave pairs with seekable questions', () => {
   const midi: Record<string, number> = { A3: 57, E4: 64, B3: 59, B4: 71, C4: 60, C5: 72 };
+  const comparison = lesson12Cues.octaves.find(cue => cue.id === 'compare-as')!;
+  assert.deepEqual(comparison.actions.filter(action => !action.id.startsWith('retry-')).map(action => action.id), [
+    'same-letter',
+    ...octavePracticePairs.flatMap(pair => [`${pair.id}-names`, `${pair.id}-distance`]),
+  ]);
   assert.deepEqual(octavePracticePairs.map(pair => pair.isOctave), [false, true, true]);
   for (const pair of octavePracticePairs) {
     assert.equal(Math.abs(midi[pair.tones[1]] - midi[pair.tones[0]]) === 12, pair.isOctave);

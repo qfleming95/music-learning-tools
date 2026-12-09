@@ -41,7 +41,6 @@ function harness(target?: string) {
     },
     say: async (_text: string, spoken: string) => { if (!e.seeking) events.push(`speech:${spoken}`); },
     playSequence: async () => { if (!e.seeking) events.push('play'); },
-    askNoteChoice: async (prompt: string) => { if (!e.seeking) events.push(`question:${prompt}`); },
     askChoice: async () => {
       if (!e.seeking) events.push(`question:${e.activeActionId}`);
       e.revealOctaveComparisonLabels(e.activeActionId);
@@ -83,7 +82,7 @@ test('comparison pairs enter, reveal letters only after naming, and exit before 
   assert.deepEqual(motions[5].labels, ['B', 'B']);
   assert.deepEqual(motions[7].labels, ['C', 'C']);
   assert.deepEqual(motions[9].labels, ['A3', 'A4']);
-  assert.ok(h.events.includes('question:Click on the higher pitch'));
+  assert.ok(!h.events.includes('question:Click on the higher pitch'));
   assert.ok(!h.events.some(event => event.includes('Bravo')));
   assert.equal(h.e.octaveGridMinMidi, 60);
   assert.equal(h.e.gridVerticalShift, 0, 'trim finishes before the downward slide starts');
@@ -165,8 +164,9 @@ test('only a correct naming answer reveals both labels, before success narration
 
 test('Inspector action numbers retain their retry slots', () => {
   const actions = lesson12Cues.octaves[1].actions!;
-  assert.equal(actions[0].id, 'higher'); assert.equal(actions[0].title, 'Click on the higher pitch');
-  assert.equal(actions[2].id, 'same-letter'); assert.equal(actions[4].id, 'not-octave-distance');
+  assert.equal(actions[0].id, 'same-letter');
+  assert.equal(actions[1].id, 'retry-same-letter');
+  assert.equal(actions[2].id, 'not-octave-names');
 });
 
 test('octave-label motion follows pause-aware waits and cannot overwrite a canceled sequence', async () => {

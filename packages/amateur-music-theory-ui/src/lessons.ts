@@ -8,7 +8,7 @@ export type LessonSection = {
   description: string;
 };
 
-type LessonSectionSeed = Omit<LessonSection, 'code'>;
+type LessonSectionSeed = Omit<LessonSection, 'code'> & { number?: number };
 
 export type LessonDefinition = {
   code: string;
@@ -65,29 +65,48 @@ const lessonSectionOverrides: Record<string, LessonSectionSeed[]> = {
       label: 'Octave Numbers',
       description: 'Expand the pitch range and use octave numbers to identify exact pitches across C boundaries.',
     },
+  ],
+  '1.3': [
     {
       id: 'accidentals',
       label: 'Sharps and Flats',
       description: 'Reveal the chromatic pitches and name them with flats, sharps, and enharmonic spellings.',
     },
     {
+      id: 'flat-practice',
+      number: 3,
+      label: 'Practice Flat Names',
+      description: 'Place pitches named with flats.',
+    },
+    {
+      id: 'sharp-practice',
+      number: 4,
+      label: 'Practice Sharp Names',
+      description: 'Place pitches named with sharps.',
+    },
+    {
       id: 'naming-practice',
-      label: 'Naming Practice',
-      description: 'Place pitches from flat, sharp, and combined pitch names using the labelled pitch legend.',
+      number: 2,
+      label: 'Practice Two Names',
+      description: 'Place pitches named with both their flat and sharp spellings.',
     },
   ],
-  '1.3': [
+  '1.4': [
     { id: 'interval-introduction', label: 'What Is an Interval?', description: 'Compare pitches at the same time and at different times.' },
     { id: 'unison', label: 'Unison', description: 'Hear two pitches with no distance between them.' },
     { id: 'minor-seconds', label: 'Minor 2nds', description: 'Move one pitch above or below to create a minor 2nd.' },
     { id: 'minor-seconds-above', label: 'Minor 2nds Above', description: 'Place notes one pitch above each reference.' },
     { id: 'minor-seconds-below', label: 'Minor 2nds Below', description: 'Place notes one pitch below each reference.' },
+  ],
+  '1.5': [
     { id: 'major-seconds', label: 'Major 2nds', description: 'Move two pitches above or below to create a major 2nd.' },
     { id: 'major-seconds-above', label: 'Major 2nds Above', description: 'Place notes two pitches above each reference.' },
     { id: 'major-seconds-below', label: 'Major 2nds Below', description: 'Place notes two pitches below each reference.' },
+  ],
+  '1.6': [
     { id: 'interval-practice', label: 'Create an Interval', description: 'Create unison, minor 2nd, and major 2nd intervals in any column.' },
   ],
-  '1.4': [
+  '2.1': [
     { id: 'scale-introduction', label: 'What Is a Scale?', description: 'Hear groups of notes and meet the diatonic scale.' },
     { id: 'seven-notes', label: 'Seven Notes, Repeating', description: 'Hear seven notes and their repetition in another octave.' },
     { id: 'scale-intervals', label: 'Two Interval Sizes', description: 'Compare major and minor 2nds between neighbouring notes.' },
@@ -107,17 +126,33 @@ const lessonSeeds: Array<Pick<LessonDefinition, 'code' | 'title' | 'body'> & { t
   },
   {
     code: '1.2',
-    title: 'Naming Pitches',
-    body: 'Introduces repeating pitch letters and the sharp and flat names of pitches between them.',
+    title: 'Naming Simple Pitches',
+    body: 'Introduces the repeating A-through-G pitch names, octaves, and octave numbers.',
   },
   {
     code: '1.3',
-    title: 'Intervals Part One (2nds)',
-    body: 'Introduces unison, minor 2nds, and major 2nds through listening and note placement.',
+    title: 'Naming Chromatic Pitches',
+    body: 'Introduces sharps, flats, and the two names for each black key, then puts those names into practice.',
   },
   {
     code: '1.4',
+    title: 'Intervals: Minor 2nds',
+    body: 'Introduces intervals, unison, and minor 2nds through listening and note placement.',
+  },
+  {
+    code: '1.5',
+    title: 'Intervals: Major 2nds',
+    body: 'Build major 2nds above and below a reference pitch.',
+  },
+  {
+    code: '1.6',
+    title: 'Practice: Unisons, Minor 2nds, Major 2nds',
+    body: 'Practice unisons and seconds in three phases, from placing pitches above and below to choosing their position in time.',
+  },
+  {
+    code: '2.1',
     title: 'Building the Diatonic Scale',
+    trail: ['The Diatonic Scale'],
     body: 'Find the major and minor 2nds in a diatonic scale, then build scales from C and F.',
   },
   ...harmonyLessonSeeds,
@@ -126,9 +161,9 @@ const lessonSeeds: Array<Pick<LessonDefinition, 'code' | 'title' | 'body'> & { t
 export const lessonDefinitions: LessonDefinition[] = lessonSeeds.map((lesson) => ({
   ...lesson,
   trail: lesson.trail ?? ['Introduction'],
-  sections: lessonSectionOverrides[lesson.code].map((section, index) => ({
+  sections: lessonSectionOverrides[lesson.code].map(({ number, ...section }, index) => ({
     ...section,
-    code: `${lesson.code}.${index + 1}`,
+    code: `${lesson.code}.${number ?? index + 1}`,
   })),
   canvasLayout: 'shell-only',
   avatarCharacter: 'grammy',
@@ -136,4 +171,26 @@ export const lessonDefinitions: LessonDefinition[] = lessonSeeds.map((lesson) =>
 
 export function getLessonDefinition(code: string): LessonDefinition | undefined {
   return lessonDefinitions.find((lesson) => lesson.code === code);
+}
+
+export const pitchGridMusicalIntro: LessonSection = {
+  id: 'musical-introduction',
+  code: '1.1.0',
+  label: 'Musical Introduction',
+  description: 'Listen to the opening score on the pitch grid.',
+};
+
+export const namingPitchesMusicalIntro: LessonSection = {
+  ...pitchGridMusicalIntro,
+  code: '1.2.0',
+};
+
+export function getLessonMusicalIntro(lessonCode: string): LessonSection | undefined {
+  if (lessonCode === '1.1') return pitchGridMusicalIntro;
+  if (lessonCode === '1.2') return namingPitchesMusicalIntro;
+}
+
+export function getLessonEntryStep(lesson: LessonDefinition, sectionId?: string): number {
+  const sectionIndex = lesson.sections.findIndex(section => section.id === sectionId);
+  return sectionIndex >= 0 ? sectionIndex + 1 : getLessonMusicalIntro(lesson.code) ? 0 : 1;
 }

@@ -1,4 +1,4 @@
-import type { LessonAudioOutput } from './audio';
+import { matchesLessonNote, type LessonAudioOutput } from './audio';
 
 export type LessonNoteShape = 'circle' | 'oval' | 'diamond' | 'capsule';
 
@@ -24,6 +24,8 @@ export interface LessonNoteAppearanceOptions {
   /** Score glyphs use event identity so repeated pitches do not all fill. */
   noteId?: string;
   active?: boolean;
+  /** Fixed-size glyph without a fitted label. */
+  fixedGlyph?: boolean;
   /** Hold the standard fill for a teaching explanation without sustaining audio. */
   highlighted?: boolean;
   shape?: LessonNoteShape;
@@ -54,12 +56,21 @@ export function lessonNoteAppearance(node: HTMLElement | SVGElement, initial: Le
       path.setAttribute('vector-effect', 'non-scaling-stroke');
     });
   }
+  let lastLevel: number | undefined;
+  let lastSounding: boolean | undefined;
+  let lastHighlighted: boolean | undefined;
   function paint() {
     const audioLevel = options.active === false ? 0 : options.audioOutput.getFillLevel(options.frequency, options.noteId);
     const level = options.highlighted ? 1 : audioLevel;
+    const sounding = audioLevel > 0;
+    const highlighted = Boolean(options.highlighted);
+    if (sounding !== lastSounding) node.setAttribute('data-mlt-sounding', String(sounding));
+    if (highlighted !== lastHighlighted) node.setAttribute('data-mlt-highlighted', String(highlighted));
+    lastSounding = sounding;
+    lastHighlighted = highlighted;
+    if (level === lastLevel) return;
+    lastLevel = level;
     node.style.setProperty('--mlt-lesson-fill-level', String(level));
-    node.setAttribute('data-mlt-sounding', String(audioLevel > 0));
-    node.setAttribute('data-mlt-highlighted', String(Boolean(options.highlighted)));
     if (svg) {
       const inner = 1 - level;
       [0, Math.max(0, inner - 0.05), inner, 1].forEach((offset, index) => {
@@ -76,6 +87,7 @@ export function lessonNoteAppearance(node: HTMLElement | SVGElement, initial: Le
     node.style.setProperty('--mlt-lesson-note-stroke-width', `${appearance.stroke}px`);
     node.style.setProperty('--mlt-lesson-note-label-size', `${appearance.labelSize}px`);
     paint();
+    if (options.fixedGlyph) return;
     const target = node.classList.contains('mlt-lesson-note-target');
     const computed = getComputedStyle(node, target ? '::before' : null);
     const width = parseFloat(computed.width);
@@ -95,19 +107,22 @@ export function lessonNoteAppearance(node: HTMLElement | SVGElement, initial: Le
     }
     node.style.setProperty('--mlt-lesson-note-label-size', `${labelSize}px`);
   }
-  function listen() { stopListening = options.audioOutput.subscribe(paint); }
-  const observer = new ResizeObserver(measure);
-  observer.observe(node);
+  function listen() {
+    stopListening = options.audioOutput.subscribe(paint, envelope =>
+      options.active !== false && matchesLessonNote(envelope, options.frequency, options.noteId));
+  }
+  const observer = initial.fixedGlyph ? null : new ResizeObserver(measure);
+  observer?.observe(node);
   // Labels may change after the action mounts (A → A3), without resizing the note.
-  const labelObserver = new MutationObserver(measure);
-  labelObserver.observe(node, { childList: true, characterData: true, subtree: true });
+  const labelObserver = initial.fixedGlyph ? null : new MutationObserver(measure);
+  labelObserver?.observe(node, { childList: true, characterData: true, subtree: true });
   listen();
   measure();
-  void document.fonts.ready.then(() => { if (node.isConnected) measure(); });
+  if (!initial.fixedGlyph) void document.fonts.ready.then(() => { if (node.isConnected) measure(); });
   return {
     update(next: LessonNoteAppearanceOptions) {
       stopListening(); options = next; listen(); measure();
     },
-    destroy() { observer.disconnect(); labelObserver.disconnect(); stopListening(); defs?.remove(); },
+    destroy() { observer?.disconnect(); labelObserver?.disconnect(); stopListening(); defs?.remove(); },
   };
 }

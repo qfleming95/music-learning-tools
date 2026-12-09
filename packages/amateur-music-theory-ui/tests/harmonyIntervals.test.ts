@@ -7,11 +7,13 @@ import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
 import type { Component } from 'svelte';
 import { createLessonQuestion, lessonPacing } from '@mlt/lesson-kit';
+import { intervalTonePeak, intervalToneWaveform } from '../src/lessonTimbres';
+import { createIntervalPracticeGame } from '../src/intervalPracticeGame';
 import { harmonyIntervalPlans, harmonyLessonSeeds } from '../src/harmonyIntervals';
 import { lessonDefinitions } from '../src/lessons';
 import { topLevelOutline } from '../src/outline';
 import {
-  pitch, intervalPrompt, intervalAnswerPitch, isIntervalPlacementCorrect,
+  pitch, intervalPlans, intervalPrompt, intervalAnswerPitch, isIntervalPlacementCorrect, isIntervalColumnCorrect,
   getIntervalCheckpoint, getIntervalSeekTarget, getIntervalQuestionNotes,
   getIntervalAnswerNotes, getIntervalPlaybackNotes, getIntervalPlaybackOrder,
   type IntervalDistance, type IntervalQuestion, type IntervalPlan,
@@ -21,7 +23,11 @@ const questions = (plan: IntervalPlan) => plan.cues.flatMap(cue => cue.steps)
   .filter(step => step.kind === 'question').map(step => step.question);
 
 test('all three Harmony lessons register playable, uniquely seekable sections', () => {
-  assert.deepEqual(harmonyLessonSeeds.map(lesson => lesson.sections.length), [7, 7, 9]);
+  assert.deepEqual(harmonyLessonSeeds.map(lesson => [lesson.title, lesson.sections.length]), [
+    ['Intervals: Major, Minor 3rds', 7],
+    ['Intervals: 4ths, Tritones, and 5ths', 7],
+    ['Intervals: Major 6ths, 7ths, Minor 6ths, 7ths', 6],
+  ]);
   for (const seed of harmonyLessonSeeds) {
     const registered = lessonDefinitions.find(lesson => lesson.code === seed.code)!;
     assert.equal(registered.title, seed.title);
@@ -37,9 +43,13 @@ test('all three Harmony lessons register playable, uniquely seekable sections', 
       }
     }
   }
-  assert.deepEqual(topLevelOutline.find(row => row.id === 'harmony')!.children!.map(row => row.code), ['3.1', '3.2', '3.3']);
-  assert.ok(topLevelOutline.find(row => row.id === 'harmony')!.children!.every(row => row.available !== false));
-  assert.ok(topLevelOutline.find(row => row.id === 'diatonic-scale')!.children!.every(row => row.available === false));
+  const harmony = topLevelOutline.find(row => row.id === 'harmony')!.children!;
+  assert.deepEqual(harmony.map(row => row.code), ['3.1', '3.2', '3.3', '3.4']);
+  assert.deepEqual(harmony.filter(row => row.available === false).map(row => [row.code, row.title]), [
+    ['3.2', '3-Note Chords: Major & Minor'],
+  ]);
+  const diatonic = topLevelOutline.find(row => row.id === 'diatonic-scale')!.children!;
+  assert.deepEqual(diatonic.filter(row => row.available === false).map(row => row.code), ['2.2', '2.3', '2.4']);
   assert.ok(topLevelOutline.find(row => row.id === 'pitch-introduction')!.children!.every(row => row.code!.startsWith('1.')));
 });
 
@@ -75,7 +85,7 @@ test('larger interval spelling handles accidentals and octave boundaries without
   }
 });
 
-test('the cumulative chart retains older rows and reveals 7 before 6 and 12 before 8–11', () => {
+test('the cumulative chart retains older rows and reveals distances through 11', () => {
   let introduced: IntervalDistance[] = [0, 1, 2];
   const sorted = (distances: readonly IntervalDistance[]) => [...distances].sort((a, b) => a - b);
   for (const lesson of harmonyLessonSeeds) for (const section of lesson.sections) {
@@ -90,9 +100,11 @@ test('the cumulative chart retains older rows and reveals 7 before 6 and 12 befo
       assert.deepEqual(sorted(getIntervalCheckpoint(plan, ci, si + 1).chartDistances), sorted(introduced));
     }
   }
-  assert.deepEqual([...introduced].sort((a, b) => a - b), Array.from({ length: 13 }, (_, i) => i));
+  assert.deepEqual([...introduced].sort((a, b) => a - b), Array.from({ length: 12 }, (_, i) => i));
   assert.ok(!harmonyIntervalPlans['perfect-fifths-above'].initialDistances!.includes(6));
-  assert.deepEqual(harmonyIntervalPlans['interval-octaves-above'].initialDistances, [0, 1, 2, 3, 4, 5, 6, 7, 12]);
+  const wideIntervals = harmonyLessonSeeds.find(lesson => lesson.code === '3.4')!;
+  assert.ok(wideIntervals.sections.every(({ id }) =>
+    questions(harmonyIntervalPlans[id]).every(question => question.distance !== 12 && !question.octave)));
 });
 
 test('demonstration seeks restore the right pair and all playback examples ascend', () => {
@@ -109,8 +121,8 @@ test('demonstration seeks restore the right pair and all playback examples ascen
   assert.deepEqual(getIntervalPlaybackOrder(reversedColumns, false).map(note => note.label), ['C5', 'C4']);
 });
 
-test('question checkpoints preserve models and octave markers without mutating the authored plan', () => {
-  for (const id of ['match-third', 'octave-gaps']) {
+test('question checkpoints preserve models without mutating the authored plan', () => {
+  for (const id of ['match-third', 'match-wide-interval']) {
     const plan = harmonyIntervalPlans[id];
     const question = questions(plan)[0];
     const before = JSON.stringify(question);
@@ -119,7 +131,7 @@ test('question checkpoints preserve models and octave markers without mutating t
     assert.equal(JSON.stringify(question), before);
     const answer = { ...intervalAnswerPitch(question), id: 'answer', leftPercent: 64 };
     const accepted = getIntervalAnswerNotes(question, answer);
-    const expectedExtra = id === 'match-third' ? ['model-reference', 'model-answer'] : ['octave'];
+    const expectedExtra = ['model-reference', 'model-answer'];
     assert.ok(expectedExtra.every(extra => accepted.some(note => note.id === extra)));
     const target = getIntervalSeekTarget(plan, 'question-2', 'correct')!;
     const restored = getIntervalCheckpoint(plan, target.cueIndex, target.stepIndex);
@@ -162,9 +174,9 @@ function harness() {
   const environment: any = {
     sequence: 1, answerLocked: true, currentQuestion: null, notes: [], activeDistance: null, activeCue: 'question-1',
     responseResolve: null, isPlaying: true, narration: '', upperNarration: '', volume: 72, columns: 28,
-    completed: [], voices: new Set(), lessonPacing, plan: { ascendingPlayback: true },
+    completed: [], voices: new Set(), lessonPacing, intervalTonePeak, intervalToneWaveform, plan: { ascendingPlayback: true },
     questionAttempts: 0, previewPlaybackSequence: 0, pointerId: null, preview: null, placementLayer: null,
-    intervalPrompt, intervalAnswerPitch, isIntervalPlacementCorrect, getIntervalQuestionNotes, getIntervalAnswerNotes, getIntervalPlaybackOrder,
+    intervalPrompt, intervalAnswerPitch, isIntervalPlacementCorrect, isIntervalColumnCorrect, getIntervalQuestionNotes, getIntervalAnswerNotes, getIntervalPlaybackOrder,
     rowByMidi: new Map(Array.from({ length: 25 }, (_, i) => [57 + i, { frequency: 57 + i }])),
     questionNarration: createLessonQuestion(() => { events.push('cancel-speech'); }),
     isCurrent: (token: number) => token === environment.sequence,
@@ -188,6 +200,53 @@ function harness() {
   return { environment, functions, events };
 }
 async function flush() { for (let i = 0; i < 120; i++) await Promise.resolve(); }
+
+test('seconds game scores correct placements and retries the same question until the last heart breaks', async () => {
+  let now = 0;
+  const plan = intervalPlans['interval-practice'];
+  const [first, second] = questions(plan);
+  const game = createIntervalPracticeGame(() => now);
+  const { environment, functions, events } = harness();
+  Object.assign(environment, { plan, game, gameStats: game.reset(), gameQuestion: 1 });
+
+  const firstResponse = functions.questionStep(first, 1, 'normal');
+  await flush();
+  now = 1150;
+  await functions.submit(first.reference.midi, 40);
+  assert.equal(await firstResponse, true);
+  assert.deepEqual(environment.gameStats, { hearts: 5, score: 750 });
+
+  const secondResponse = functions.questionStep(second, 1, 'normal');
+  await flush();
+  for (let hearts = 4; hearts >= 0; hearts--) {
+    await functions.submit(second.reference.midi, 40);
+    assert.deepEqual(environment.gameStats, { hearts, score: 750 });
+    assert.equal(environment.gameQuestion, 2);
+  }
+  assert.equal(await secondResponse, false);
+  assert.equal(environment.currentQuestion, null);
+  assert.equal(environment.answerLocked, true);
+  assert.ok(events.includes('speech:Out of hearts.'));
+});
+
+test('putting the right pitch in the wrong time column costs one heart', async () => {
+  const plan = intervalPlans['interval-practice'];
+  const before = questions(plan)[7];
+  const game = createIntervalPracticeGame(() => 0);
+  const { environment, functions, events } = harness();
+  Object.assign(environment, { plan, game, gameStats: game.reset(), gameQuestion: 1 });
+  const response = functions.questionStep(before, 1, 'normal');
+  await flush();
+  const midi = intervalAnswerPitch(before).midi;
+  await functions.submit(midi, 50);
+  assert.deepEqual(environment.gameStats, { hearts: 4, score: 0 });
+  assert.equal(environment.completed.length, 0);
+  assert.ok(events.includes('speech:Try again. Place your note to the left of the current note.'));
+  await functions.submit(midi, 25);
+  assert.equal(await response, true);
+  assert.deepEqual(environment.gameStats, { hearts: 4, score: 1000 });
+  assert.equal(environment.completed[0].answer.leftPercent, 25);
+});
 
 test('choice input opens immediately; wrong choices retry and correct choices finish', async () => {
   const question = questions(harmonyIntervalPlans['check-fourths-fifths'])[0];
@@ -226,8 +285,23 @@ test('Hear pair does not submit an answer and model replay sounds only the model
   assert.ok(h.environment.notes.some((note: any) => note.id === 'model-reference'));
 });
 
-test('replacement and octave questions retain reference context and sound an ascending answer', async () => {
-  for (const section of ['change-third', 'octave-gaps']) {
+test('minor-third practice keeps each accepted answer in its reference column', async () => {
+  const plan = harmonyIntervalPlans['minor-thirds-above'];
+  const h = harness();
+  const columns = [18, 50, 82];
+  for (const [index, question] of questions(plan).entries()) {
+    const response = h.functions.questionStep(question, 1, 'normal');
+    assert.equal(h.environment.notes[0].leftPercent, columns[index]);
+    await h.functions.submit(question.answer!.midi, 37);
+    assert.equal(await response, true);
+    assert.equal(h.environment.completed[index].answer.leftPercent, columns[index]);
+  }
+  const checkpoint = getIntervalCheckpoint(plan, plan.cues.length - 1, 0);
+  assert.deepEqual(checkpoint.completed.map(entry => entry.answer.leftPercent), columns);
+});
+
+test('replacement and sixth questions retain the reference and sound an ascending answer', async () => {
+  for (const section of ['change-third', 'sixths-above']) {
     const question = questions(harmonyIntervalPlans[section])[0];
     const h = harness();
     const response = h.functions.questionStep(question, 1, 'normal');
@@ -237,7 +311,6 @@ test('replacement and octave questions retain reference context and sound an asc
     assert.equal(await response, true);
     assert.deepEqual(h.events.filter(event => event.startsWith('sound:')), [`sound:${question.reference.midi}`, `sound:${question.answer!.midi}`]);
     assert.equal(h.environment.notes.find((note: any) => note.id === 'reference').midi, question.reference.midi);
-    if (question.octave) assert.equal(h.environment.notes.find((note: any) => note.id === 'octave').midi, question.octave.midi);
   }
 });
 

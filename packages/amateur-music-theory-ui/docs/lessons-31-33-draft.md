@@ -1,19 +1,19 @@
-# Lessons 3.1–3.3 — Ascending intervals draft
+# Lessons 3.1, 3.3, and 3.4 — Ascending intervals draft
 
 First implementation, 2026-10-04, based on the curriculum draft and the user's
 confirmed cumulative-table requirement. The landing page now opens all three
 Harmony lessons, with 7, 7, and 9 playable Sections respectively.
 
-Use the demonstration, practice, feedback, and replay structure of 1.3.3–1.3.9.
+Use the demonstration, practice, feedback, and replay structure of 1.4.3–1.4.5 and 1.5.1–1.5.4.
 The new lessons replace descending practice with tasks that ask learners to compare,
 change, recognize, or reproduce an ascending interval. The three lessons
 should have different organizing ideas:
 
 | Lesson | Main idea | Distinctive activity |
 | --- | --- | --- |
-| 3.1 — Intervals: Part Two (3rds) | One interval family has two sizes. | Change a minor 3rd into a major 3rd, then reproduce a 3rd from another starting pitch. |
-| 3.2 — Intervals: Part Three (4ths, Tritones, and 5ths) | Three neighbouring distances can be compared against one another. | Place the tritone between a perfect 4th and perfect 5th; find and correct mismatched examples. |
-| 3.3 — Intervals: Part Four (6ths, 7ths, and Octaves) | Wide intervals can be understood using the octave as a reference. | Build a wide interval using the gap remaining to the octave. |
+| 3.1 — Intervals: Major, Minor 3rds | One interval family has two sizes. | Change a minor 3rd into a major 3rd, then reproduce a 3rd from another starting pitch. |
+| 3.3 — Intervals: 4ths, Tritones, and 5ths | Three neighbouring distances can be compared against one another. | Place the tritone between a perfect 4th and perfect 5th; find and correct mismatched examples. |
+| 3.4 — Intervals: Major 6ths, 7ths, Minor 6ths, 7ths | Sixths and sevenths each come in two sizes. | Compare and build both sizes, then match them from a new starting pitch. |
 
 ## Common teaching and interaction rules
 
@@ -25,7 +25,7 @@ should have different organizing ideas:
   ordinary block, followed by a different kind of task.
 - Every target is above its reference. Successive demonstration and answer
   playback runs lower note first, higher note second, regardless of placement
-  column. This is a change for these lessons from 1.3's column-order
+  column. This is a change for these lessons from 1.4's column-order
   playback. Same-column pairs may also sound together. A correction can move
   the upper note up or down while the resulting interval remains ascending.
 - Any musical column remains valid for interval placement. Show successive
@@ -37,18 +37,17 @@ should have different organizing ideas:
   reference fixed and let the learner try again without restarting the block.
 - Maintain exact pitch colours. Use brackets or outlines to identify pairs,
   without recolouring notes to signal correctness.
-- Keep the same cumulative chart introduced in Lesson 1.3 visible during
+- Keep the same cumulative chart introduced in Lesson 1.4 visible during
   ordinary practice, retaining every previously introduced row. Do not automatically
   highlight the answer row during a question that asks the learner to name an
   interval. Show the relevant row after submission instead.
 
 Author reference: the distances are 3/4 for minor/major 3rds, 5/6/7 for perfect
-4th/tritone/perfect 5th, 8/9 for minor/major 6ths, 10/11 for minor/major 7ths,
-and 12 for an octave. These are chromatic distances (semitones internally).
+4th/tritone/perfect 5th, 8/9 for minor/major 6ths, and 10/11 for minor/major
+7ths. These are chromatic distances (semitones internally).
 See [Music Theory for the 21st-Century Classroom, interval distances](https://musictheory.pugetsound.edu/mt21c/HowToIdentifyIntervals.html).
 
-Use **perfect 4th**, **perfect 5th**, and **octave** in the lessons. Introduce
-“perfect octave” alongside “octave” once. Major/minor names apply to the
+Use **perfect 4th** and **perfect 5th** in the lessons. Major/minor names apply to the
 3rds, 6ths, and 7ths here. A tritone may be spelled as an augmented 4th or
 diminished 5th; teach the shared name now and defer those spelling categories.
 See [interval qualities](https://musictheory.pugetsound.edu/mt21c/IntervalsIntroduction.html)
@@ -56,7 +55,7 @@ and [tritone terminology](https://musictheory.pugetsound.edu/mt21c/HowToIdentify
 
 ## Confirmed: one continuously growing interval table
 
-The user confirmed that the table introduced in Lesson 1.3 continues building
+The user confirmed that the table introduced in Lesson 1.4 continues building
 through the later interval lessons until it contains the complete reference
 shown in the supplied image. Each lesson starts with the rows taught before
 it and adds new rows as their intervals are introduced. Earlier rows remain
@@ -65,25 +64,25 @@ collapsed reference.
 
 | By the end of | Newly added entries | Total interval rows |
 | --- | --- | --- |
-| 1.3 | Unison, minor 2nd, major 2nd | 3 |
+| 1.4 | Unison, minor 2nd, major 2nd | 3 |
 | 3.1 | Minor 3rd, major 3rd | 5 |
-| 3.2 | 4th, tritone, 5th | 8 |
-| 3.3 | Minor 6th, major 6th, minor 7th, major 7th, octave | 13 |
+| 3.3 | 4th, tritone, 5th | 8 |
+| 3.4 | Minor 6th, major 6th, minor 7th, major 7th | 12 |
 
 Follow the supplied image's interval-name layout: an **Interval Name** header,
 merged family labels for 2nd, 3rd, 6th, and 7th beside their major/minor rows,
-and full-width name rows for unison, 4th, tritone, 5th, and octave. Preserve
+and full-width name rows for unison, 4th, tritone, and 5th. Preserve
 the pale yellow table and family cells, pale green major rows, and pale peach
-minor rows. Keep Lesson 1.3's existing Distance column aligned with the entries.
+minor rows. Keep Lesson 1.4's existing Distance column aligned with the entries.
 The chart uses the short labels “4th” and “5th”; teaching prompts may still
 call them “perfect fourth” and “perfect fifth.”
 
-The completed order, from top to bottom, is: octave; major 7th; minor 7th;
+The completed order, from top to bottom, is: major 7th; minor 7th;
 major 6th; minor 6th; 5th; tritone; 4th; major 3rd; minor 3rd; major 2nd;
 minor 2nd; unison. Insert each newly taught entry into its distance order,
 using the existing row-reveal motion, without revealing untaught entries.
 Under the proposed lesson sequence, the tritone fills between the already
-visible 4th and 5th, and 6ths/7ths fill below the already visible octave.
+visible 4th and 5th, and 6ths/7ths fill above the earlier distances.
 
 Keep the growing table beneath Grammy and accommodate its complete height
 without moving the avatar or obscuring the pitch grid. Direct lesson entry
@@ -91,7 +90,7 @@ and Inspector seeks reconstruct all entries taught before that point,
 including those from earlier lessons; this does not depend on having visited
 each earlier lesson in the current session.
 
-## 3.1 — Intervals: Part Two (3rds)
+## 3.1 — Intervals: Major, Minor 3rds
 
 Learning target: create and distinguish ascending minor and major 3rds,
 including when their starting pitches differ.
@@ -124,7 +123,7 @@ Keep the two pairs clearly separated and individually replayable.
 Proposed closing line: “You can build both kinds of third, even when they
 start on different pitches.”
 
-## 3.2 — Intervals: Part Three (4ths, Tritones, and 5ths)
+## 3.3 — Intervals: 4ths, Tritones, and 5ths
 
 Learning target: distinguish distances 5, 6, and 7, and use the relationship
 between them to check an answer.
@@ -135,15 +134,15 @@ title can retain its requested order.
 
 | Section | Name | Draft sequence |
 | --- | --- | --- |
-| 3.2.1 | Perfect 4ths | Demonstrate C4–F4 and E4–A4. Reveal distance 5 / perfect 4th. Briefly explain that this interval uses the word “perfect.” |
-| 3.2.2 | Perfect 4ths Above | Two placements: C4 → F4; B3 → E4. Replay the pairs. |
-| 3.2.3 | Perfect 5ths | Keep C4 fixed and compare F4 with G4. Reveal distance 7 / perfect 5th. Show D4–A4 as a second example. |
-| 3.2.4 | Perfect 5ths Above | Two placements: D4 → A4; B♭3 → F4. |
-| 3.2.5 | The Tritone Between Them | Show the upper notes of C4–F4 and C4–G4. Add F♯4 between F4 and G4, pairing it with C4. Reveal distance 6 / tritone. Then build above F4 → B4 and B3 → F4. |
-| 3.2.6 | Check the Interval | Three short choices: select the requested interval, find a mismatched label, then correct one upper note. |
-| 3.2.7 | Fourths, Tritones, and Fifths in Practice | Six questions, two for each new distance, with a mixture of construction and diagnosis. |
+| 3.3.1 | Perfect 4ths | Demonstrate C4–F4 and E4–A4. Reveal distance 5 / perfect 4th. Briefly explain that this interval uses the word “perfect.” |
+| 3.3.2 | Perfect 4ths Above | Two placements: C4 → F4; B3 → E4. Replay the pairs. |
+| 3.3.3 | Perfect 5ths | Keep C4 fixed and compare F4 with G4. Reveal distance 7 / perfect 5th. Show D4–A4 as a second example. |
+| 3.3.4 | Perfect 5ths Above | Two placements: D4 → A4; B♭3 → F4. |
+| 3.3.5 | The Tritone Between Them | Show the upper notes of C4–F4 and C4–G4. Add F♯4 between F4 and G4, pairing it with C4. Reveal distance 6 / tritone. Then build above F4 → B4 and B3 → F4. |
+| 3.3.6 | Check the Interval | Three short choices: select the requested interval, find a mismatched label, then correct one upper note. |
+| 3.3.7 | Fourths, Tritones, and Fifths in Practice | Six questions, two for each new distance, with a mixture of construction and diagnosis. |
 
-Sample questions for 3.2.6:
+Sample questions for 3.3.6:
 
 1. Show C4–F4, C4–F♯4, and C4–G4 as separately labelled choices A/B/C.
    “Which pair makes a tritone?” Answer: C4–F♯4. Vary the choice order so
@@ -162,53 +161,19 @@ from A3–D4, A3–D♯4, and A3–E4.
 Proposed closing line: “Fourths, tritones, and fifths are three neighbouring
 distances: five, six, and seven pitches.”
 
-## 3.3 — Intervals: Part Four (6ths, 7ths, and Octaves)
+## 3.4 — Intervals: Major 6ths, 7ths, Minor 6ths, 7ths
 
-Learning target: create ascending 6ths, 7ths, and octaves, and check a wide
-interval using its distance from an octave.
+Learning target: compare and build ascending minor and major sixths and
+sevenths. Add distances 8–11 to the cumulative chart.
 
-Begin with the octave, already encountered in Lessons 1.2 and 1.4. Establish
-its distance of twelve, then use it as a visible reference for the new wide
-intervals. This lesson contains five new chart entries, so split the teaching
-into short sections and keep ordinary placement blocks brief.
-
-| Section | Name | Draft sequence |
+| Section | Name | Sequence |
 | --- | --- | --- |
-| 3.3.1 | The Octave | Show and sound C4–C5. Recall the same letter in the next octave, reveal distance 12, and introduce “perfect octave.” |
-| 3.3.2 | Octaves Above | Two placements: A3 → A4; E4 → E5. Explicitly distinguish the higher octave from unison. |
-| 3.3.3 | Two Sizes of Sixth | Demonstrate C4–A♭4 at distance 8 and C4–A4 at distance 9. Sound each pair separately. After each introduction, a guided placement with a C4–C5 octave bracket checks the remaining gap: major 3rd for the minor 6th, minor 3rd for the major 6th. |
-| 3.3.4 | Sixths Above | Three placements: minor 6th above C4 → A♭4; major 6th above F4 → D5; minor 6th above E4 → C5. |
-| 3.3.5 | Two Sizes of Seventh | Demonstrate C4–B♭4 at distance 10 and C4–B4 at distance 11. After each introduction, a guided placement checks the remaining gap to C5: a major 2nd and a minor 2nd respectively. |
-| 3.3.6 | Sevenths Above | Three placements: minor 7th above D4 → C5; major 7th above C4 → B4; major 7th above E4 → D♯5. |
-| 3.3.7 | Leave Room for the Octave | Give the lower reference and its octave marker, then ask for an intermediate pitch using the remaining gap. Two questions below. |
-| 3.3.8 | Same Wide Interval, New Starting Pitch | Show C4–A4 and reproduce its major 6th above B♭3 → G4. Then show C4–B♭4 and reproduce its minor 7th above A3 → G4. |
-| 3.3.9 | Wide Intervals in Practice | Six questions covering all five new distances, with one earlier interval as a review question. |
-
-Sample questions for 3.3.7:
-
-| Setup | Prompt | Answer and feedback |
-| --- | --- | --- |
-| C4 reference; C5 octave marker | “Place a note above C4 that leaves a minor second to C5.” | B4; “You made a major seventh above C4.” |
-| C4 reference; C5 octave marker | “Place a note above C4 that leaves a major third to C5.” | A♭4; “You made a minor sixth above C4.” |
-
-Use two bracket segments: reference to answer, then answer to octave. Play
-both segments upward. Explicitly identify the interval being named from the
-original reference to the answer. The shorter remaining gap is a checking
-strategy; formal interval inversion does not need to be introduced here.
-
-Suggested final block:
-
-| Task | Prompt and setup | Answer |
-| --- | --- | --- |
-| Build | Minor 6th above D4 | B♭4 |
-| Name | C4–A4 | Major 6th |
-| Correct | C4–B4 should be a minor 7th; replace the upper note | B♭4 |
-| Build | Major 7th above F4 | E5 |
-| Build | Octave above D4 | D5 |
-| Review | Model C4–G4; reproduce the same distance above E4 | B4, perfect 5th |
-
-Proposed closing line: “You can build wide intervals and use the octave to
-check their distances.”
+| 3.4.1 | Two Sizes of Sixth | Demonstrate C4–A♭4 at distance 8 and C4–A4 at distance 9. |
+| 3.4.2 | Sixths Above | Place a minor 6th above C4, a major 6th above F4, and a minor 6th above E4. |
+| 3.4.3 | Two Sizes of Seventh | Demonstrate C4–B♭4 at distance 10 and C4–B4 at distance 11. |
+| 3.4.4 | Sevenths Above | Place a minor 7th above D4 and major 7ths above C4 and E4. |
+| 3.4.5 | Same Wide Interval, New Starting Pitch | Reproduce a major 6th above B♭3 and a minor 7th above A3. |
+| 3.4.6 | Wide Intervals in Practice | Build, identify, and correct sixths and sevenths, then match a perfect 5th as review. |
 
 ## How the questions avoid repetition
 
@@ -218,7 +183,6 @@ check their distances.”
 | Name or choose | Visible pair → distance or comparison → interval name | Select a label or pair with pointer/keyboard |
 | Change or correct | Current interval → requested interval → replacement pitch | Keep the lower note and replace the upper note using placement |
 | Match from a new start | Model distance → new upper pitch | Model remains visible beside the placement area |
-| Leave a gap to the octave | Given small gap → position inside an octave → wide interval | Existing placement plus octave and distance brackets |
 
 Give each lesson its distinctive activity before the mixed block. A final
 block should use a familiar order of actions with varied musical questions,
@@ -239,14 +203,13 @@ listening-only gates in the initial draft.
 ## Implementation notes
 
 `src/harmonyIntervals.ts` owns the authored curriculum and the exact chart
-entries present at each Section's start. Lessons 3.1–3.3 use the existing
+entries present at each Section's start. Lessons 3.1–3.4 use the existing
 `PitchLesson13Scene` / `PitchLesson13Section` player and shared lesson-kit
-controls. Lesson 1.3 retains its directional questions and column-order
+controls. Lesson 1.4 retains its directional questions and column-order
 playback.
 
 Model questions keep the model visible; correction questions keep their
-reference fixed; octave questions retain the octave marker and show the two
-distance brackets after placement. Named-choice and pair-choice questions
+reference fixed. Named-choice and pair-choice questions
 support keyboard buttons and separate replay controls. Recognition questions
 do not pre-highlight their answer in the chart.
 
@@ -260,7 +223,7 @@ registration, answer spelling and pitch bounds, ascending-only placement and
 playback, chart reveal order, question context restoration, choice retries,
 replay, and Inspector feedback branches. Browser appearance and audio are
 left for inspection in the already-running Hub at
-`/amateur-music-theory/#/lesson/3.1`, `#/lesson/3.2`, and `#/lesson/3.3`.
+`/amateur-music-theory/#/lesson/3.1`, `#/lesson/3.3`, and `#/lesson/3.4`.
 
 - Reuse the lesson-kit grid, notes, brackets, speech, question lifecycle,
   pacing, and completion. Two basic answer mechanisms are sufficient:
@@ -271,14 +234,14 @@ left for inspection in the already-running Hub at
   intervals. Check pitch distance for placement; do not make learners choose
   an enharmonic spelling through a control they do not have.
 - Store taught chart entries explicitly rather than as a highest distance.
-  Lesson 3.2 introduces 7 before 6; Lesson 3.3 introduces 12 before 8–11.
+  Lesson 3.3 introduces 7 before 6. Lesson 3.4 introduces distances 8–11.
   Retain all earlier entries in the same visible table beneath Grammy,
   following the confirmed cumulative-table specification above. Account for
-  the full thirteen-row height in the layout.
+  the full twelve-row height in the layout.
 - Use the existing A3–A5 chromatic viewport for this draft. All supplied
-  references, answers, and octave markers fit. Keep enough room above the
+  references and answers fit. Keep enough room above the
   reference for the largest target; do not shrink note sizes unnecessarily.
-- Keep model notes, fixed reference notes, candidate pairs, and octave markers
+- Keep model notes, fixed reference notes, and candidate pairs
   distinct in state. Checkpoints must restore the model and any earlier
   accepted answers as well as the active prompt.
 - For successive playback, implement the stated lower-to-higher rule for

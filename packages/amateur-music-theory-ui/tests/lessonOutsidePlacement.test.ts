@@ -39,7 +39,7 @@ function environment() {
 }
 const release = { pointerId: 7, clientX: 280, clientY: 310, button: 0, preventDefault() {} };
 
-test('outside releases use the actual release pitch and column in Lessons 1.3 and 1.4', () => {
+test('outside releases use the actual release pitch and column in Lessons 1.4 and 2.1', () => {
   for (const component of ['PitchLesson13Section', 'PitchLesson14Section']) {
     const answers: Array<[number, number]> = [];
     const env = { ...environment(),

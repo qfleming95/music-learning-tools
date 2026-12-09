@@ -18,11 +18,18 @@ const questions = (id: string) => intervalPlans[id].cues.flatMap(cue => cue.step
   .filter((step): step is Extract<IntervalStep, { kind: 'question' }> => step.kind === 'question')
   .map(step => step.question);
 
-test('Lesson 1.3 registers nine Sections with uniquely seekable Segments and Sub-Segments', () => {
-  const lesson = lessonDefinitions.find(lesson => lesson.code === '1.3')!;
-  assert.equal(lesson.title, 'Intervals Part One (2nds)');
-  assert.deepEqual(Object.keys(intervalPlans), lesson.sections.map(section => section.id));
-  assert.deepEqual(lesson.sections.map(section => section.code), Array.from({ length: 9 }, (_, i) => `1.3.${i + 1}`));
+test('The seconds lessons and practice game keep all nine sections seekable', () => {
+  const minor = lessonDefinitions.find(lesson => lesson.code === '1.4')!;
+  const major = lessonDefinitions.find(lesson => lesson.code === '1.5')!;
+  const game = lessonDefinitions.find(lesson => lesson.code === '1.6')!;
+  assert.equal(minor.title, 'Intervals: Minor 2nds');
+  assert.equal(major.title, 'Intervals: Major 2nds');
+  assert.equal(game.title, 'Practice: Unisons, Minor 2nds, Major 2nds');
+  assert.deepEqual(Object.keys(intervalPlans), [...minor.sections, ...major.sections, ...game.sections].map(section => section.id));
+  assert.deepEqual(minor.sections.map(section => section.code), Array.from({ length: 5 }, (_, i) => `1.4.${i + 1}`));
+  assert.deepEqual(major.sections.map(section => section.code), ['1.5.1', '1.5.2', '1.5.3']);
+  assert.deepEqual(game.sections.map(section => [section.code, section.id]), [['1.6.1', 'interval-practice']]);
+  assert.equal(major.sections[0].id, 'major-seconds');
   for (const plan of Object.values(intervalPlans)) {
     assert.equal(new Set(plan.cues.map(cue => cue.id)).size, plan.cues.length);
     for (const cue of plan.cues) {
@@ -68,10 +75,11 @@ test('the successive pair stays visible when the simultaneous pair is added and 
   }
 });
 
-test('1.3.1.c has only setup, the shortened explanation, and playback of the simultaneous pair', () => {
+test('1.4.1.c slides in the simultaneous pair before the explanation and playback', () => {
   const plan = intervalPlans['interval-introduction'];
   const cue = plan.cues[2];
   assert.deepEqual(cue.steps.map(step => step.kind), ['setup', 'say', 'play']);
+  assert.equal(cue.steps[0].kind === 'setup' && cue.steps[0].slideIn, true);
   assert.equal(cue.steps[1].kind === 'say' && cue.steps[1].text, 'Or they can be at the same time.');
   assert.equal(getIntervalSeekTarget(plan, 'same-time', 'distance'), null);
   const step = cue.steps[2];
@@ -84,7 +92,7 @@ test('1.3.1.c has only setup, the shortened explanation, and playback of the sim
   }
 });
 
-test('1.3.1.d.1 replays both pairs as one timeline before its new narration', () => {
+test('1.4.1.d.1 replays both pairs as one timeline before its new narration', () => {
   const plan = intervalPlans['interval-introduction'];
   const finish = plan.cues[3].steps[0];
   assert.equal(finish.kind, 'finish');
@@ -100,7 +108,7 @@ test('1.3.1.d.1 replays both pairs as one timeline before its new narration', ()
   }
 });
 
-test('1.3.3 keeps the same simultaneous pair while F moves below E to D sharp', () => {
+test('1.4.3 keeps the same simultaneous pair while F moves below E to D sharp', () => {
   const plan = intervalPlans['minor-seconds'];
   const above = plan.cues.findIndex(cue => cue.id === 'above');
   const below = plan.cues.findIndex(cue => cue.id === 'below');
@@ -139,7 +147,7 @@ test('the lesson uses pitches throughout its teaching language', () => {
   }
 });
 
-test('only the first question of 1.3.4 introduces Now you try', () => {
+test('only the first question of 1.4.4 introduces Now you try', () => {
   for (const [id, plan] of Object.entries(intervalPlans)) {
     const steps = plan.cues.flatMap(cue => cue.steps).filter(step => step.kind === 'question');
     for (const [index, step] of steps.entries()) {
@@ -169,14 +177,65 @@ test('directional practice accepts every time column and rejects the opposite di
   }
 });
 
-test('mixed practice includes two of each interval and accepts either direction for seconds', () => {
-  const mixed = questions('interval-practice');
-  assert.deepEqual(mixed.map(question => question.distance), [0, 1, 2, 0, 1, 2]);
-  for (const question of mixed) {
-    assert.equal(question.direction, 'either');
-    for (const direction of [-1, 1]) for (const leftPercent of [5, 32, 64, 95]) {
-      assert.equal(isIntervalPlacementCorrect(question, { midi: question.reference.midi + direction * question.distance, leftPercent }), true);
-      assert.equal(isIntervalPlacementCorrect(question, { midi: question.reference.midi + direction * (question.distance + 1), leftPercent }), false);
+test('Lesson 1.5 and the seconds game use short practice prompts', () => {
+  for (const direction of ['above', 'below']) {
+    for (const question of questions(`major-seconds-${direction}`)) {
+      assert.equal(intervalPrompt(question), `Place a note a major 2nd ${direction}.`);
+      assert.equal(intervalPrompt(question, true), `Place a note a major second ${direction}.`);
+    }
+  }
+  const game = questions('interval-practice').slice(0, 3);
+  assert.deepEqual(game.map(question => intervalPrompt(question)), [
+    'At a unison, place a pitch.',
+    'A minor 2nd above, place a pitch.',
+    'A major 2nd above, place a pitch.',
+  ]);
+  assert.deepEqual(game.map(question => intervalPrompt(question, true)), [
+    'At a unison, place a pitch.',
+    'A minor second above, place a pitch.',
+    'A major second above, place a pitch.',
+  ]);
+});
+
+test('the game practices unisons and seconds above, then below, in any column', () => {
+  const game = questions('interval-practice');
+  assert.deepEqual(game.slice(0, 6).map(question => [question.gamePhase, question.distance, question.direction]), [
+    ['Above', 0, 'either'], ['Above', 1, 'above'], ['Above', 2, 'above'],
+    ['Below', 0, 'either'], ['Below', 1, 'below'], ['Below', 2, 'below'],
+  ]);
+  for (const question of game.slice(0, 6)) {
+    const answer = intervalAnswerPitch(question);
+    for (const leftPercent of [5, 32, 64, 95]) {
+      assert.equal(isIntervalPlacementCorrect(question, { midi: answer.midi, leftPercent }), true);
+      if (question.distance !== 0) {
+        const opposite = 2 * question.reference.midi - answer.midi;
+        assert.equal(isIntervalPlacementCorrect(question, { midi: opposite, leftPercent }), false);
+      }
+    }
+  }
+});
+
+test('the final phase checks earlier columns or exact alignment as requested', () => {
+  const plan = intervalPlans['interval-practice'];
+  const final = questions('interval-practice').slice(6);
+  assert.deepEqual(final.map(question => [question.distance, question.direction, question.columnPlacement?.relation]), [
+    [0, 'either', 'before'], [1, 'either', 'before'], [2, 'either', 'before'],
+    [1, 'above', 'same'], [2, 'below', 'same'],
+  ]);
+  assert.equal(intervalPrompt(final[1]), 'Before the current note, place a note a minor 2nd away.');
+  assert.equal(intervalPrompt(final[3]), 'Directly above the current note, place a note a minor 2nd away.');
+  assert.equal(intervalPrompt(final[4]), 'Directly below the current note, place a note a major 2nd away.');
+  for (const [index, question] of final.entries()) {
+    const target = getIntervalSeekTarget(plan, `question-${index + 7}`, 'correct')!;
+    const restored = getIntervalCheckpoint(plan, target.cueIndex, target.stepIndex + 1).notes.find(note => note.id === 'answer')!;
+    for (const columns of [20, 28]) {
+      assert.equal(isIntervalPlacementCorrect(question, restored, columns), true);
+      for (const leftPercent of [25, 50, 75]) {
+        const expected = question.columnPlacement?.relation === 'before' ? leftPercent < 50 : leftPercent === 50;
+        assert.equal(isIntervalPlacementCorrect(question, { ...restored, leftPercent }, columns), expected);
+      }
+      const opposite = 2 * question.reference.midi - restored.midi;
+      assert.equal(isIntervalPlacementCorrect(question, { ...restored, midi: opposite }, columns), question.direction === 'either');
     }
   }
 });
@@ -185,8 +244,8 @@ test('answers are in the displayed gamut and spell seconds across accidentals an
   const examples = [
     ['minor-seconds-above', ['F4', 'C5', 'Db4']],
     ['minor-seconds-below', ['E4', 'B4', 'C4']],
-    ['major-seconds-above', ['D4', 'F#4', 'A4']],
-    ['major-seconds-below', ['C4', 'E4', 'G4']],
+    ['major-seconds-above', ['F#4', 'D4', 'A4']],
+    ['major-seconds-below', ['D4', 'E4', 'G4']],
   ] as const;
   const naturalClasses: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   for (const [id, expected] of examples) {
@@ -242,19 +301,53 @@ test('the chart renders the requested rows and merged interval-name cells at eac
   }
 });
 
+test('1.5 opens with a distance bracket and a one-pitch review before introducing major seconds', () => {
+  const plan = intervalPlans['major-seconds'];
+  const opening = plan.cues.slice(0, 3).flatMap(cue => cue.steps);
+  assert.deepEqual(opening.filter(step => step.kind === 'say').map(step => step.text), [
+    "Let's review.",
+    'The distance between two notes is an interval.',
+    "If a note moves one pitch away, it's a minor second.",
+    "Now, let's introduce a new interval.",
+    'If a note moves two pitches away, we call it a major second.',
+    'A major second has a distance of two pitches.',
+  ]);
+  const definition = getIntervalSeekTarget(plan, 'review-interval', 'definition')!;
+  assert.equal(opening[1].kind === 'setup' && opening[1].slideIn, true);
+  assert.equal(opening[2].kind === 'say' && opening[2].showDistanceBracket, true);
+  assert.deepEqual(getIntervalCheckpoint(plan, definition.cueIndex, definition.stepIndex).notes.map(note => note.label), ['E4', 'F4']);
+  const minorPlayback = getIntervalSeekTarget(plan, 'review-minor-second', 'listen')!;
+  assert.deepEqual(getIntervalCheckpoint(plan, minorPlayback.cueIndex, minorPlayback.stepIndex - 1).notes.map(note => note.label), ['E4', 'E4']);
+  assert.deepEqual(getIntervalCheckpoint(plan, minorPlayback.cueIndex, minorPlayback.stepIndex).notes.map(note => note.label), ['E4', 'F4']);
+});
+
 test('chart rows progress from unison to minor and major seconds and restore correctly on seek', () => {
   assert.deepEqual(Object.values(intervalPlans).map(plan => plan.initialChart), [0, 0, 0, 1, 1, 1, 2, 2, 2]);
   for (const [id, before, after] of [['minor-seconds', 0, 1], ['major-seconds', 1, 2]] as const) {
     const plan = intervalPlans[id];
-    const target = getIntervalSeekTarget(plan, 'above', 'chart')!;
+    const target = getIntervalSeekTarget(plan, 'above', id === 'major-seconds' ? 'move' : 'chart')!;
     const checkpoint = getIntervalCheckpoint(plan, target.cueIndex, target.stepIndex);
     assert.equal(checkpoint.chartLevel, before);
-    assert.equal(Math.abs(checkpoint.notes[0].midi - checkpoint.notes[1].midi), after);
-    assert.equal(getIntervalCheckpoint(plan, 1, 0).chartLevel, after);
+    const taught = getIntervalCheckpoint(plan, target.cueIndex, target.stepIndex + 1);
+    assert.equal(Math.abs(taught.notes[0].midi - taught.notes[1].midi), after);
+    assert.equal(taught.chartLevel, after);
+    if (id === 'major-seconds') assert.equal(target.stepIndex, 3, 'show the major row in 1.5.1.c.4');
   }
 });
 
-test('the chart stays hidden until 1.3.2.a.4 and remains visible at later checkpoints', () => {
+test('E4 anchors both major-second demonstrations and opens each practice block', () => {
+  const plan = intervalPlans['major-seconds'];
+  for (const [id, neighbor] of [['above', 'F#4'], ['below', 'D4']]) {
+    const playback = getIntervalSeekTarget(plan, id, 'listen')!;
+    const pair = getIntervalCheckpoint(plan, playback.cueIndex, playback.stepIndex).notes;
+    assert.deepEqual(pair.map(note => note.label), ['E4', neighbor]);
+  }
+  for (const id of ['major-seconds-above', 'major-seconds-below', 'interval-practice']) {
+    assert.equal(questions(id)[0].reference.label, 'E4');
+  }
+});
+
+test('the chart stays hidden until 1.4.2.a.4 and remains visible at later checkpoints', () => {
   const introduction = intervalPlans['interval-introduction'];
   for (let cueIndex = 0; cueIndex < introduction.cues.length; cueIndex++) {
     const cue = introduction.cues[cueIndex];

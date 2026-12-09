@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { intervalTonePeak, intervalToneWaveform, standaloneToneWaveform } from './lessonTimbres';
   import { shouldReduceMotion } from '@mlt/motion-preference';
 
   import { createLessonPianoVoice, createLessonQuestion, lessonOutsidePlacement } from '@mlt/lesson-kit';
@@ -19,10 +20,10 @@
   import { blackKeyIntroduction, blackKeyDescent, blackKeyNoteColumns, blackKeySpeech } from './lesson12BlackKeys';
   import { lesson12LegendMotion } from './lesson12LegendMotion';
   import { letterPositionExamples } from './lesson12LetterPositions';
-  import { calculatePianoGridMorph, pianoTransitionRange, type PianoGridMorph } from './lesson12PianoGridMorph';
   import { pianoLessonRange, pianoWhiteKeys } from './lesson12PianoRange';
   import { lesson12GridAppearance, lesson12LegendColumns as legendWidthUnits } from './lesson12Grid';
   import LessonAvatarDock from './LessonAvatarDock.svelte';
+  import { leftPointingFingertip } from './GrammyLeftPointingArm.svelte';
   import PitchDistanceBracket from './PitchDistanceBracket.svelte';
   import PitchGridArrow from './PitchGridArrow.svelte';
   import { calculateBoundaryArrow } from './lesson12BoundaryArrow';
@@ -40,7 +41,7 @@
   };
 
   type GridKind = 'letter-seven' | 'natural-a' | 'natural-c' | 'chromatic-c' | 'practice';
-  type InteractionKind = 'none' | 'placement' | 'choice' | 'note-choice';
+  type InteractionKind = 'none' | 'placement' | 'choice';
 
   type ChoiceOption = {
     label: string;
@@ -68,7 +69,6 @@
     toneNote: string;
     label: string;
     leftPercent: number;
-    clickable?: boolean;
   };
 
   type PracticeQuestion = {
@@ -96,7 +96,7 @@
   let seekTarget: string | null = null;
   let seeking = false;
   let activeCueId = $state<string | null>(null);
-  let activeActionId: string | null = null;
+  let activeActionId = $state<string | null>(null);
   let pendingRetryActionId: string | null = null;
 
   function mark(cueId: string, actionId: string): void {
@@ -129,7 +129,6 @@
     cancelLetterArrival();
     cancelNoteMotion();
     cancelGridMotion();
-    pianoGridMorph = null;
     octaveGridMinMidi = 57;
     octaveGridRevealing = false;
     gridVerticalShift = 0;
@@ -146,7 +145,6 @@
     transientChoiceNote = null;
     placementTargetTone = null;
     placementBaseNotes = [];
-    noteChoiceTargetTone = null;
     displayNotes = [];
     questionNote = null;
     feedbackState = null;
@@ -154,6 +152,9 @@
     activeToneNote = null;
     narrationText = '';
     upperNarrationText = '';
+    highlightUnnamedPitches = false;
+    avatarOffset = null;
+    pointingWithLeftArm = false;
     animateSpeechPromotion = false;
     clearBlackKeyLabels();
     activeCueId = null;
@@ -185,7 +186,7 @@
 
   const pitchRows = fullRowData;
   const sourceRowByTone = new Map(pitchRows.map((row) => [row.toneNote, row]));
-  const singingConfig: SingingModeConfig = { pitchHistory: [] };
+  const singingConfig: SingingModeConfig = { pitchHistory: [], continuousRedraw: false };
   const gridColumnCount = 28;
   const fallbackCellSize = 18;
 
@@ -244,19 +245,19 @@
       toneNote: 'Bb4',
       prompt: 'Place B♭ / A♯ on the grid.',
       spokenPrompt: 'Place B flat, or A sharp, on the grid.',
-      revealLabel: 'B♭ / A♯',
+      revealLabel: 'B♭/A♯',
     },
     {
       toneNote: 'Gb4',
       prompt: 'Place G♭ / F♯ on the grid.',
       spokenPrompt: 'Place G flat, or F sharp, on the grid.',
-      revealLabel: 'G♭ / F♯',
+      revealLabel: 'G♭/F♯',
     },
     {
       toneNote: 'Db4',
       prompt: 'Place D♭ / C♯ on the grid.',
       spokenPrompt: 'Place D flat, or C sharp, on the grid.',
-      revealLabel: 'D♭ / C♯',
+      revealLabel: 'D♭/C♯',
     },
   ];
 
@@ -303,8 +304,8 @@
   ];
 
   let gridKind = $state<GridKind>(untrack(() => section.id === 'letter-names' ? 'letter-seven'
-    : section.id === 'accidentals' ? 'chromatic-c' : section.id === 'naming-practice' ? 'practice' : 'natural-a'));
-  const compactGrid = $derived(section.id === 'accidentals' || section.id === 'naming-practice');
+    : section.id === 'accidentals' ? 'chromatic-c' : section.id.endsWith('-practice') ? 'practice' : 'natural-a'));
+  const compactGrid = $derived(section.id === 'accidentals' || section.id.endsWith('-practice'));
   let letterRangeMinMidi = $state(57);
   let letterRangeMaxMidi = $state(67);
   let letterLayoutMaxMidi = $state(72);
@@ -315,10 +316,13 @@
   let frameWidth = $state(0);
   let frameHeight = $state(0);
   let compactGridWidth = $state(0);
-  let pianoGridMorph = $state<PianoGridMorph | null>(null);
   let viewportWidth = $state(0);
   let viewportHeight = $state(0);
   let avatarReady = $state(false);
+  let avatarStage = $state<HTMLDivElement | null>(null);
+  let pitchGridField = $state<HTMLDivElement | null>(null);
+  let avatarOffset = $state<{ x: number; y: number } | null>(null);
+  let pointingWithLeftArm = $state(false);
   let sequenceStarted = $state(false);
   let gridPresented = $state(false);
   let narrationText = $state('');
@@ -348,15 +352,13 @@
   let placementRevealLabel = $state('');
   let placementLeftPercent = $state(48);
   let placementBaseNotes = $state<DisplayNote[]>([]);
-  let noteChoiceTargetTone = $state<string | null>(null);
-  let noteChoiceLabels = $state(new Map<string, string>());
   let displayNotes = $state<DisplayNote[]>([]);
   let questionNote = $state<DisplayNote | null>(null);
   let placementPreviewTone = $state<string | null>(null);
   let placementPointerId = $state<number | null>(null);
   let placementLayer = $state<HTMLDivElement | null>(null);
   let activeToneNote = $state<string | null>(null);
-  const heldBlackKeyTone = $derived(section.id === 'accidentals' && activeCueId === 'black-keys'
+  const heldBlackKeyTone = $derived(section.id === 'accidentals' && (activeCueId === 'flat-names' || activeCueId === 'sharp-names')
     && ['flat-example', 'flat-direction', 'sharp-label', 'sharp-example'].includes(activeActionId ?? '')
     ? 'Ab4' : null);
   let feedbackState = $state<'success' | 'error' | null>(null);
@@ -364,6 +366,7 @@
   let legendMidiLabelOverrides = $state(new Map<number, string>());
   let legendOctaveLabelProgress = $state(1);
   let hiddenLegendMidi = $state(new Set<number>());
+  let highlightUnnamedPitches = $state(false);
   let showOctaveBracket = $state(false);
   let boundaryArrow = $state<{ entering: boolean; progress: number; instant: boolean } | null>(null);
   let boundaryArrowVersion = $state(0);
@@ -408,12 +411,12 @@
 
   const revealLetterRange = $derived(section.id === 'letter-cycle' && gridKind === 'letter-seven');
   const displayRows = $derived(
-    pianoGridMorph ? selectPitchRows(pianoTransitionRange.minMidi, pianoTransitionRange.maxMidi) : gridKind === 'letter-seven'
+    gridKind === 'letter-seven'
       ? selectPitchRows(letterRangeMinMidi, revealLetterRange || section.id === 'octave-numbers' ? letterLayoutMaxMidi : letterRangeMaxMidi)
       : rowsByGridKind[gridKind],
   );
   const displayRowCount = $derived(Math.max(1, displayRows.length));
-  const freeColumnPlacement = $derived(section.id === 'letter-names');
+  const freeColumnPlacement = $derived(section.id === 'letter-names' || section.id.endsWith('-practice'));
   const layoutRowCount = $derived(
     // Reserve the numbered-octave range throughout the continuous opening grid.
     ['letter-names', 'letter-cycle', 'octaves', 'octave-numbers'].includes(section.id)
@@ -424,11 +427,7 @@
   const layoutGridColumnCount = $derived(
     compactGrid ? pianoLessonRange.gridColumns : frameWidth > 0 && frameWidth <= 720 ? 20 : gridColumnCount,
   );
-  const pianoMorphLayout = $derived(pianoGridMorph ? calculatePianoGridMorph({
-    morph: pianoGridMorph, frameWidth, frameHeight,
-    compactWidth: compactGridWidth || frameWidth, pianoHeight: pianoSpaceHeight,
-  }) : null);
-  const gridLayout = $derived(pianoMorphLayout?.layout ?? calculateLessonGridLayout({
+  const gridLayout = $derived(calculateLessonGridLayout({
     width: compactGrid ? compactGridWidth || frameWidth : frameWidth,
     height: Math.max(0, frameHeight - (compactGrid ? pianoSpaceHeight : 0)),
     columns: layoutGridColumnCount, rows: displayRowCount,
@@ -561,7 +560,7 @@
     visiblePianoLabelMidi = new Set([...visiblePianoLabelMidi, midi]);
   }
 
-  async function playTone(toneNote: string, token: number, durationMs: number = lessonPacing.noteMs, canPlay: () => boolean = () => true): Promise<void> {
+  async function playTone(toneNote: string, token: number, durationMs: number = lessonPacing.noteMs, canPlay: () => boolean = () => true, waveform: OscillatorType = standaloneToneWaveform): Promise<void> {
     if (!isCurrentSequence(token)) return;
     if (seeking) {
       if (pianoPlayback) revealPianoKeyLabel(toneNote);
@@ -578,8 +577,8 @@
     const gain = context.createGain();
     const now = context.currentTime;
     const end = now + durationMs / 1000;
-    const peak = 0.2;
-    oscillator.type = 'sine';
+    const peak = waveform === intervalToneWaveform ? intervalTonePeak : 0.06;
+    oscillator.type = waveform;
     oscillator.frequency.setValueAtTime(row.frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.025);
@@ -602,10 +601,10 @@
     if (activeVoice?.oscillator === oscillator) stopVoice();
   }
 
-  async function playSequence(toneNotes: readonly string[], token: number, trailingGap = true): Promise<void> {
+  async function playSequence(toneNotes: readonly string[], token: number, trailingGap = true, waveform: OscillatorType = standaloneToneWaveform): Promise<void> {
     for (const [index, toneNote] of toneNotes.entries()) {
       if (!isCurrentSequence(token)) return;
-      await playTone(toneNote, token);
+      await playTone(toneNote, token, undefined, undefined, waveform);
       if ((trailingGap || index < toneNotes.length - 1)
         && !(await waitMs(lessonPacing.betweenNotesMs, token))) return;
     }
@@ -641,14 +640,13 @@
   }
 
   function setDisplayNotes(
-    notes: Array<{ toneNote: string; label?: string; leftPercent?: number; clickable?: boolean; widthColumns?: number }>,
+    notes: Array<{ toneNote: string; label?: string; leftPercent?: number; widthColumns?: number }>,
   ): void {
     displayNotes = notes.map((note, index) => ({
       id: `${note.toneNote}-${index}`,
       toneNote: note.toneNote,
       label: note.label ?? '',
       leftPercent: note.leftPercent ?? 55,
-      clickable: note.clickable,
       widthColumns: note.widthColumns,
     }));
   }
@@ -667,7 +665,7 @@
     while (current()) {
       for (const tone of tones) {
         if (!current()) return;
-        await playTone(tone, token, lessonPacing.comparisonNoteMs, current);
+        await playTone(tone, token, lessonPacing.comparisonNoteMs, current, intervalToneWaveform);
         if (!current() || !(await waitMs(lessonPacing.betweenComparisonNotesMs, token))) return;
       }
     }
@@ -797,57 +795,6 @@
     await waitMs(lessonPacing.betweenPlacementQuestionsMs, token);
   }
 
-  async function askNoteChoice(
-    prompt: string,
-    spokenPrompt: string,
-    toneNotes: readonly string[],
-    correctToneNote: string,
-    labels: ReadonlyMap<string, string>,
-    token: number,
-  ): Promise<void> {
-    interaction = 'note-choice';
-    noteChoiceTargetTone = correctToneNote;
-    noteChoiceLabels = new Map(labels);
-    activePromptText = prompt;
-    activePromptSpoken = spokenPrompt;
-    if (displayNotes.length === toneNotes.length && displayNotes.every((note, index) => note.toneNote === toneNotes[index])) {
-      displayNotes = displayNotes.map(note => ({ ...note, clickable: true }));
-    } else setDisplayNotes(toneNotes.map((toneNote) => ({ toneNote, clickable: true })));
-    answerLocked = true;
-    feedbackState = null;
-    const baseActionId = activeActionId;
-    const replayRetry = pendingRetryActionId === `retry-${baseActionId}`;
-    if (replayRetry) narrationText = prompt;
-    // Register the response before opening input and starting narration.
-    if (!isCurrentSequence(token)) return;
-    if (seeking) {
-      displayNotes = displayNotes.map((note) => ({
-        ...note, clickable: false, label: labels.get(note.toneNote) ?? '',
-      }));
-      interaction = 'none';
-      noteChoiceTargetTone = null;
-      return;
-    }
-    answerLocked = false;
-    const response = waitForResponse();
-    if (!replayRetry) void startQuestionNarration(token, 
-      isOpen => say(prompt, spokenPrompt, token, 'lower', isOpen),
-      () => { answerLocked = false; },
-    );
-    if (replayRetry) {
-      pendingRetryActionId = null;
-      const wrong = toneNotes.find((toneNote) => toneNote !== correctToneNote);
-      if (wrong) await handleNoteChoice(wrong, true);
-    }
-    await response;
-    if (!isCurrentSequence(token)) return;
-    interaction = 'none';
-    noteChoiceTargetTone = null;
-    displayNotes = displayNotes.map((note) => ({ ...note, clickable: false }));
-    feedbackState = null;
-    await waitMs(320, token);
-  }
-
   async function handleChoice(option: ChoiceOption, fromInspector = false): Promise<void> {
     if (interaction !== 'choice' || answerLocked || (!isPlaying && !fromInspector)) return;
     comparisonCycleGeneration++;
@@ -862,12 +809,17 @@
       choiceFeedbackState = 'incorrect';
       feedbackState = 'error';
       if (choiceGridPlacement && option.toneNote) {
+        const noteId = `incorrect-${option.toneNote}`;
+        const arrival = waitForNoteMotion([noteId]);
         transientChoiceNote = {
-          id: `incorrect-${option.toneNote}`,
+          id: noteId,
           toneNote: option.toneNote,
           label: option.label,
           leftPercent: choiceGridPlacement.leftPercent, columnOffset: choiceGridPlacement.answerColumnOffset,
+          slideIn: true,
         };
+        await arrival;
+        if (!isCurrentSequence(token)) return;
         await playTone(option.toneNote, token, 360);
         if (!isCurrentSequence(token)) return;
       }
@@ -892,6 +844,8 @@
     if (questionNote?.label === '?') questionNote = { ...questionNote, label: option.label };
     if (choiceGridPlacement && option.toneNote) {
       const answerIndex = displayNotes.length;
+      const answerId = `choice-answer-${answerIndex}`;
+      const arrival = waitForNoteMotion([answerId]);
       displayNotes = [
         ...displayNotes,
         {
@@ -901,13 +855,16 @@
           leftPercent: choiceGridPlacement.leftPercent,
         },
         {
-          id: `choice-answer-${answerIndex}`,
+          id: answerId,
           toneNote: option.toneNote,
           label: option.label,
           leftPercent: choiceGridPlacement.leftPercent, columnOffset: choiceGridPlacement.answerColumnOffset,
+          slideIn: true,
         },
       ];
       questionNote = null;
+      await arrival;
+      if (!isCurrentSequence(token)) return;
       await playTone(option.toneNote, token, 360);
       if (!isCurrentSequence(token)) return;
     }
@@ -919,11 +876,11 @@
   function placementLabel(toneNote: string): string {
     if (toneNote === placementTargetTone) return placementRevealLabel;
     const row = sourceRowByTone.get(toneNote)!;
-    if (freeColumnPlacement) return row.flatName.replace(/\d+$/, '');
+    if (section.id === 'letter-names') return row.flatName.replace(/\d+$/, '');
     const label = !row.isAccidental ? row.flatName
       : accidentalMode.sharp && accidentalMode.flat ? `${row.flatName} / ${row.sharpName}`
       : accidentalMode.sharp ? row.sharpName : row.flatName;
-    return section.id === 'naming-practice' ? label.replace(/\d+/g, '') : label;
+    return section.id.endsWith('-practice') ? label.replace(/\d+/g, '').replace(' / ', '/') : label;
   }
 
   const boundaryArrowPoints = $derived.by(() => {
@@ -980,45 +937,6 @@
     await say('Correct!', 'Correct!', token);
     if (!isCurrentSequence(token)) return;
     if (!(await waitMs(lessonPacing.afterCorrectPlacementMs, token))) return;
-    resolveResponse();
-  }
-
-  async function handleNoteChoice(toneNote: string, fromInspector = false): Promise<void> {
-    if (interaction !== 'note-choice' || answerLocked || (!isPlaying && !fromInspector) || !noteChoiceTargetTone) return;
-    comparisonCycleGeneration++;
-    stopVoice();
-    questionNarration.submit();
-    const token = sequenceToken;
-    const questionActionId = activeActionId ?? '';
-    answerLocked = true;
-    await playTone(toneNote, token);
-    if (!isCurrentSequence(token)) return;
-
-    if (toneNote !== noteChoiceTargetTone) {
-      markRetry(questionActionId);
-      feedbackState = 'error';
-      await say('Try again.', 'Try again.', token);
-      if (!isCurrentSequence(token)) return;
-      await playSequence(displayNotes.map((note) => note.toneNote), token);
-      if (!(await waitMs(300, token))) return;
-      feedbackState = null;
-      await repeatPrompt(token);
-      if (isCurrentSequence(token)) {
-        answerLocked = false;
-        questionNarration.wait();
-        restoreQuestionMark(questionActionId);
-      }
-      return;
-    }
-
-    feedbackState = 'success';
-    await say('Correct!', 'Correct!', token);
-    if (!isCurrentSequence(token)) return;
-    displayNotes = displayNotes.map((note) => ({
-      ...note,
-      label: noteChoiceLabels.get(note.toneNote) ?? '',
-    }));
-    if (!(await waitMs(760, token))) return;
     resolveResponse();
   }
 
@@ -1083,12 +1001,11 @@
     showPlacementPreview(toneNote);
   }
 
-  async function finishSection(token: number, beforeAdvance?: () => Promise<void>): Promise<void> {
+  async function finishSection(token: number): Promise<void> {
     interaction = 'none';
     answerLocked = true;
     await say('Bravo!', 'Bravo!', token);
     if (!(await waitMs(450, token))) return;
-    await beforeAdvance?.();
     if (!isCurrentSequence(token)) return;
     onComplete?.();
   }
@@ -1181,7 +1098,7 @@
     letterGridRevealing = true;
     letterRangeMinMidi = 57;
     letterRangeMaxMidi = 67;
-    letterLayoutMaxMidi = 72;
+    letterLayoutMaxMidi = 79; // G5
     letterLegendOnly = true;
     visibleLetterPitchClasses = null;
     accidentalMode = { sharp: false, flat: false };
@@ -1191,14 +1108,14 @@
 
     mark('repeat-cycle', 'expand');
     const expansionNarration = say(
-      'After that, we start over and repeat the letters A through G.',
-      'After that, we start over and repeat the letters A through G.',
+      'After the first seven letters, we start over and repeat A through G again.',
+      'After the first seven letters, we start over and repeat A through G again.',
       token,
     );
     if (!(await waitMs(420, token))) return;
     const expansion = waitForGridMask();
     gridMaskInstant = seeking;
-    letterRangeMaxMidi = 72; // C5; the higher rows and legend are already rendered.
+    letterRangeMaxMidi = letterLayoutMaxMidi;
     await expansion;
     if (!isCurrentSequence(token)) return;
     letterGridRevealing = false;
@@ -1207,12 +1124,12 @@
     mark('identify-next', 'above-A');
     await say("Let's test your knowledge.", "Let's test your knowledge.", token, 'upper');
     if (!isCurrentSequence(token)) return;
-    questionNote = {
+    if (!(await slideQuestionNoteIn({
       id: 'question-A3',
       toneNote: 'A3',
       label: 'A',
       leftPercent: 26,
-    };
+    }, token))) return;
     await askChoice(
       'What is directly above A?',
       'What is directly above A?',
@@ -1230,13 +1147,13 @@
     );
     if (!isCurrentSequence(token)) return;
     upperNarrationText = '';
-    questionNote = {
+    mark('identify-next', 'above-E');
+    if (!(await slideQuestionNoteIn({
       id: 'question-E4',
       toneNote: 'E4',
       label: 'E',
       leftPercent: 44,
-    };
-    mark('identify-next', 'above-E');
+    }, token))) return;
     await askChoice(
       'What is directly above E?',
       'What is directly above E?',
@@ -1254,13 +1171,13 @@
       },
     );
     if (!isCurrentSequence(token)) return;
-    questionNote = {
+    mark('identify-next', 'above-G');
+    if (!(await slideQuestionNoteIn({
       id: 'question-G4',
       toneNote: 'G4',
       label: 'G',
       leftPercent: 62,
-    };
-    mark('identify-next', 'above-G');
+    }, token))) return;
     await askChoice(
       'What is directly above G?',
       'What is directly above G?',
@@ -1303,7 +1220,7 @@
     ]);
     if (!isCurrentSequence(token)) return;
     mark('hear-two-as', 'play-as');
-    await playSequence(['A3', 'A4'], token);
+    await playSequence(['A3', 'A4'], token, true, intervalToneWaveform);
     if (!isCurrentSequence(token)) return;
     mark('hear-two-as', 'same-name');
     await say(
@@ -1317,19 +1234,6 @@
     await say(
       'The distance from one A to the next A is called an octave.',
       'The distance from one A to the next A is called an octave.',
-      token,
-    );
-    if (!isCurrentSequence(token)) return;
-    mark('compare-as', 'higher');
-    await askNoteChoice(
-      'Click on the higher pitch',
-      'Click on the higher pitch',
-      ['A3', 'A4'],
-      'A4',
-      new Map([
-        ['A3', ''],
-        ['A4', ''],
-      ]),
       token,
     );
     if (!isCurrentSequence(token)) return;
@@ -1348,17 +1252,18 @@
     await slideDisplayNotesOut(token);
     if (!isCurrentSequence(token)) return;
     for (const pair of octavePracticePairs) {
-      mark('compare-as', `${pair.id}-distance`);
+      mark('compare-as', `${pair.id}-names`);
       await slideOctaveNotesIn(pair.tones, token);
       if (!isCurrentSequence(token)) return;
       await askChoice(
-        'Are these two notes an octave apart?', 'Are these two notes an octave apart?',
+        'Do they have the same letter names?', 'Do they have the same letter names?',
         [{ label: 'Yes', correct: pair.isOctave }, { label: 'No', correct: !pair.isOctave }], token,
       );
       if (!isCurrentSequence(token)) return;
-      mark('compare-as', `${pair.id}-names`);
+      if (seeking) revealOctaveComparisonLabels(`${pair.id}-names`);
+      mark('compare-as', `${pair.id}-distance`);
       await askChoice(
-        'Do they have the same letter names?', 'Do they have the same letter names?',
+        'Are these two notes an octave apart?', 'Are these two notes an octave apart?',
         [{ label: 'Yes', correct: pair.isOctave }, { label: 'No', correct: !pair.isOctave }], token,
       );
       if (!isCurrentSequence(token)) return;
@@ -1506,7 +1411,7 @@
     mark('practice-octave-numbers', 'finish');
     await slideDisplayNotesOut(token);
     if (!isCurrentSequence(token)) return;
-    await finishSection(token, () => morphToPianoGrid(token));
+    await finishSection(token);
     if (!isCurrentSequence(token)) return;
     inspector?.status('completed');
   }
@@ -1533,6 +1438,14 @@
     if (seeking || ids.length === 0) return Promise.resolve();
     pendingNoteMotion = new Set(ids);
     return new Promise<void>(resolve => { resolveNoteMotion = resolve; });
+  }
+
+  async function slideQuestionNoteIn(note: DisplayNote, token: number): Promise<boolean> {
+    if (!isCurrentSequence(token) || (!seeking && !(await waitForPlayback(token)))) return false;
+    const arrival = waitForNoteMotion([note.id]);
+    questionNote = { ...note, slideIn: !seeking };
+    await arrival;
+    return isCurrentSequence(token);
   }
 
   async function slideOctaveNotesIn(tones: readonly string[], token: number, labelled = false): Promise<void> {
@@ -1629,20 +1542,6 @@
     }
   }
 
-  async function morphToPianoGrid(token: number): Promise<void> {
-    if (!isCurrentSequence(token) || (!seeking && !(await waitForPlayback(token)))) return;
-    pianoGridMorph = { from: { ...gridLayout }, progress: 0 };
-    const instant = seeking || shouldReduceMotion();
-    const frames = instant ? 1 : 60;
-    for (let frame = 1; frame <= frames; frame++) {
-      if (!instant && !(await waitMs(1000 / frames, token))) return;
-      if (!isCurrentSequence(token) || !pianoGridMorph) return;
-      const progress = frame / frames;
-      pianoGridMorph.progress = progress * progress * (3 - 2 * progress);
-      legendOctaveLabelProgress = 1 - pianoGridMorph.progress;
-    }
-  }
-
   function waitForGridMask(): Promise<void> {
     gridMaskVersion++;
     if (seeking) return Promise.resolve();
@@ -1704,6 +1603,23 @@
     cancelLetterArrival();
   }
 
+  function pointLeftAlongPitchRow(toneNote: string): void {
+    const stageBounds = avatarStage?.getBoundingClientRect();
+    const gridBounds = pitchGridField?.getBoundingClientRect();
+    const targetRow = rowCenter(toneNote);
+    if (!stageBounds || !gridBounds || targetRow < 0) return;
+
+    const stageSize = Math.min(stageBounds.width, stageBounds.height);
+    const fingertipY = stageBounds.top + stageBounds.height / 2 + stageSize * (leftPointingFingertip.y - 0.5);
+    const stageCenterX = stageBounds.left + stageBounds.width / 2;
+    const targetCenterX = gridBounds.left + gridBounds.width * 0.75;
+    avatarOffset = {
+      x: targetCenterX - stageCenterX,
+      y: gridBounds.top + gridBounds.height * targetRow / 100 - fingertipY,
+    };
+    pointingWithLeftArm = true;
+  }
+
   async function introduceLetterPosition(example: typeof letterPositionExamples[number], token: number): Promise<void> {
     if (!isCurrentSequence(token)) return;
     if (!seeking && !(await waitForPlayback(token))) return;
@@ -1716,6 +1632,7 @@
       id, toneNote: example.toneNote, label: example.toneNote.slice(0, -1),
       leftPercent: 0, columnOffset: 2, slideIn: true, instant: seeking,
     }];
+    if (!seeking) pointLeftAlongPitchRow(example.toneNote);
     await Promise.all([arrival, say(example.text, example.spokenText, token)]);
     if (isCurrentSequence(token)) {
       displayNotes = displayNotes.map(note => note.id === id ? { ...note, slideIn: false } : note);
@@ -1742,6 +1659,8 @@
     if (!isCurrentSequence(token)) return;
     if (!(await waitMs(lessonPacing.afterExerciseMs, token))) return;
     mark('letter-lines-spaces', 'slide-out');
+    pointingWithLeftArm = false;
+    if (avatarOffset) avatarOffset = { x: 0, y: 0 };
     await slideDisplayNotesOut(token);
   }
 
@@ -1771,7 +1690,16 @@
     });
   }
 
-  async function revealBlackKeyLabel(toneNote: string, text: string, token: number, sourceToneNote?: string): Promise<void> {
+  async function revealBlackKeyLabel(
+    toneNote: string,
+    text: string,
+    token: number,
+    { sourceToneNote, leadInToneNote, narrate }: {
+      sourceToneNote?: string;
+      leadInToneNote?: string;
+      narrate?: () => Promise<void>;
+    } = {},
+  ): Promise<void> {
     if (!isCurrentSequence(token)) return;
     showBlackKeyNote(toneNote);
     const version = ++blackKeyLabelVersion;
@@ -1779,14 +1707,24 @@
     const arrival = instant ? Promise.resolve() : new Promise<void>(resolve => { resolveLegendArrival = resolve; });
     blackKeyLabels = [...blackKeyLabels.filter(label => label.toneNote !== toneNote),
       { toneNote, text: text.replace(/\d+$/, ''), version, instant, token, sourceToneNote }];
+    const narration = narrate?.();
     await arrival;
     if (!isCurrentSequence(token)) return;
     if (text.includes('♭')) addBlackKeyNoteName(toneNote, 'flat');
     if (text.includes('♯')) addBlackKeyNoteName(toneNote, 'sharp');
+    if (narration) {
+      await narration;
+      if (!isCurrentSequence(token)) return;
+    }
+    if (leadInToneNote) {
+      await playTone(leadInToneNote, token);
+      if (!(await waitMs(lessonPacing.betweenNotesMs, token))) return;
+    }
     await playTone(toneNote, token);
   }
 
   async function runBlackKeysIntroduction(token: number): Promise<void> {
+    const restBetweenSegmentsMs = 900;
     setDisplayNotes([]);
     letterLegendOnly = false;
     accidentalMode = { sharp: true, flat: true };
@@ -1808,41 +1746,61 @@
       await playTone(toneNote, token);
       if (!(await waitMs(lessonPacing.betweenNotesMs, token))) return;
     }
-    mark('black-keys', 'two-names');
+    mark('black-key-names', 'two-names');
     await say(...blackKeySpeech.twoNames, token);
     if (!isCurrentSequence(token)) return;
+    mark('black-key-names', 'neighbors');
+    await say(...blackKeySpeech.neighbors, token);
+    if (!(await waitMs(restBetweenSegmentsMs, token))) return;
 
-    mark('black-keys', 'flat-label');
-    mark('black-keys', 'flat-example');
-    await Promise.all([revealBlackKeyLabel('Ab4', 'A♭', token, 'A4'), say(...blackKeySpeech.flatExample, token)]);
+    mark('flat-names', 'flat-label');
+    mark('flat-names', 'flat-example');
+    await Promise.all([
+      revealBlackKeyLabel('Ab4', 'A♭', token, { sourceToneNote: 'A4', leadInToneNote: 'G4' }),
+      say(...blackKeySpeech.flatExample, token),
+    ]);
     if (!isCurrentSequence(token)) return;
-    mark('black-keys', 'flat-direction');
+    mark('flat-names', 'flat-direction');
     upperNarrationText = narrationText;
     animateSpeechPromotion = !seeking;
     await say(...blackKeySpeech.flatDirection, token);
-    if (!isCurrentSequence(token)) return;
+    if (!(await waitMs(restBetweenSegmentsMs, token))) return;
 
-    mark('black-keys', 'sharp-label');
+    mark('sharp-names', 'sharp-label');
     upperNarrationText = '';
     animateSpeechPromotion = false;
-    mark('black-keys', 'sharp-example');
-    await Promise.all([revealBlackKeyLabel('Ab4', 'G♯', token, 'G4'), say(...blackKeySpeech.sharpExample, token)]);
+    mark('sharp-names', 'sharp-example');
+    await Promise.all([
+      revealBlackKeyLabel('Ab4', 'G♯', token, { sourceToneNote: 'G4', leadInToneNote: 'A4' }),
+      say(...blackKeySpeech.sharpExample, token),
+    ]);
     if (!isCurrentSequence(token)) return;
-    mark('black-keys', 'sharp-direction');
+    mark('sharp-names', 'sharp-direction');
     upperNarrationText = narrationText;
     animateSpeechPromotion = !seeking;
     await say(...blackKeySpeech.sharpDirection, token);
-    if (!isCurrentSequence(token)) return;
+    if (!(await waitMs(restBetweenSegmentsMs, token))) return;
 
-    for (const toneNote of blackKeyDescent) {
-      mark('black-keys', `descend-${toneNote}`);
-      const row = sourceRowByTone.get(toneNote)!;
-      await revealBlackKeyLabel(toneNote, row.pitch, token);
-      if (!(await waitMs(lessonPacing.betweenNotesMs, token))) return;
-    }
-    pianoPlayback = false;
+    mark('black-key-review', 'introduce-names');
     upperNarrationText = '';
     animateSpeechPromotion = false;
+    await say(...blackKeySpeech.reviewIntro, token);
+    if (!isCurrentSequence(token)) return;
+    for (const toneNote of blackKeyDescent) {
+      mark('black-key-review', `descend-${toneNote}`);
+      const row = sourceRowByTone.get(toneNote)!;
+      const names = row.pitch.replace(/\d+$/, '');
+      const spokenNames = names.replace(/\bA(?=[♭♯])/g, 'ayy')
+        .replaceAll('♭', ' flat').replaceAll('♯', ' sharp').replace('/', ' or ');
+      if (!seeking) pointLeftAlongPitchRow(toneNote);
+      await revealBlackKeyLabel(toneNote, names, token, {
+        narrate: () => say(names, spokenNames, token),
+      });
+      if (!(await waitMs(lessonPacing.betweenNotesMs, token))) return;
+    }
+    pointingWithLeftArm = false;
+    if (avatarOffset) avatarOffset = { x: 0, y: 0 };
+    pianoPlayback = false;
     clearBlackKeyLabels();
     legendMidiLabelOverrides = new Map();
   }
@@ -1879,12 +1837,16 @@
     pianoPlayback = false;
     if (!(await waitMs(lessonPacing.afterExerciseMs, token))) return;
     mark('white-keys', 'remaining-pitches');
-    await say("Now we're going to learn the names of the rest of the pitches.", "Now we're going to learn the names of the rest of the pitches.", token);
+    upperNarrationText = narrationText;
+    animateSpeechPromotion = !seeking;
+    highlightUnnamedPitches = true;
+    await say("but we're still missing names for five pitches", "but we're still missing names for five pitches", token);
     if (!isCurrentSequence(token)) return;
+    highlightUnnamedPitches = false;
     await runBlackKeysIntroduction(token);
     if (!isCurrentSequence(token)) return;
     hidePiano();
-    mark('black-keys', 'finish');
+    mark('black-key-review', 'finish');
     await finishSection(token);
     inspector?.status('completed');
   }
@@ -1892,31 +1854,31 @@
   async function runPractice(token: number): Promise<void> {
     gridKind = 'practice';
     letterLegendOnly = false;
-    accidentalMode = { sharp: true, flat: true };
-    mark('practice-intro', 'start');
-    await say('Let’s practice!', 'Let us practice!', token);
-    if (!isCurrentSequence(token)) return;
-    for (const question of combinedPracticeQuestions) {
-      mark('combined-names', `place-${question.toneNote}`);
+    const combined = section.id === 'naming-practice';
+    const flats = section.id === 'flat-practice';
+    const cueId = combined ? 'combined-names' : section.id;
+    const questions = combined ? combinedPracticeQuestions : flats ? flatPracticeQuestions : sharpPracticeQuestions;
+    accidentalMode = { sharp: !flats, flat: combined || flats };
+
+    if (flats) {
+      mark('practice-intro', 'start');
+      await say('Let’s practice!', 'Let us practice!', token);
+      if (!isCurrentSequence(token)) return;
+    }
+    for (const question of questions) {
+      mark(cueId, `place-${question.toneNote}`);
       await askPlacement(question, token);
       if (!isCurrentSequence(token)) return;
     }
 
-    accidentalMode = { sharp: false, flat: true };
-    for (const question of flatPracticeQuestions) {
-      mark('flat-practice', `place-${question.toneNote}`);
-      await askPlacement(question, token);
-      if (!isCurrentSequence(token)) return;
+    if (combined) {
+      mark(cueId, 'finish');
+      await finishSection(token);
+    } else {
+      interaction = 'none';
+      answerLocked = true;
+      onComplete?.();
     }
-
-    accidentalMode = { sharp: true, flat: false };
-    for (const question of sharpPracticeQuestions) {
-      mark('sharp-practice', `place-${question.toneNote}`);
-      await askPlacement(question, token);
-      if (!isCurrentSequence(token)) return;
-    }
-    mark('sharp-practice', 'finish');
-    await finishSection(token);
     inspector?.status('completed');
   }
 
@@ -1938,6 +1900,8 @@
         await runAccidentals(token);
         break;
       case 'naming-practice':
+      case 'flat-practice':
+      case 'sharp-practice':
         await runPractice(token);
         break;
       default:
@@ -2007,10 +1971,13 @@
   class:is-paused={!isPlaying}
   style={`--legend-width:${legendWidth}px; --lesson-note-size:${noteSize}px;`}
 >
-  <div class="lesson-12-support">
+  <div class="lesson-12-support" class:avatar-over-grid={avatarOffset !== null}>
     <div class="question-avatar-anchor">
       <LessonAvatarDock
         character="grammy"
+        bind:stageElement={avatarStage}
+        stageOffset={avatarOffset}
+        {pointingWithLeftArm}
         speechText={narrationText}
         upperSpeechText={upperNarrationText}
         {animateSpeechPromotion}
@@ -2045,13 +2012,12 @@
   >
     <div class="mlt-lesson-grid-frame pitch-grid-frame" class:is-compact={compactGrid} bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
       <div class="compact-grid-measure" aria-hidden="true" bind:clientWidth={compactGridWidth}></div>
-      <div class="pitch-grid-stage" class:is-preparing={!gridPresented} style:width={`${shellWidth}px`}
-        style:translate={pianoMorphLayout ? `${pianoMorphLayout.x}px ${pianoMorphLayout.y}px` : undefined}>
+      <div class="pitch-grid-stage" class:is-preparing={!gridPresented} style:width={`${shellWidth}px`}>
       <div class="pitch-grid-shell"
-        use:lessonGridMask={{ enabled: Boolean(pianoMorphLayout) || (revealLetterRange && letterGridRevealing) || (section.id === 'octaves' ? octaveGridMinMidi > 57 : section.id === 'octave-numbers' && octaveGridRevealing),
-          top: pianoMorphLayout?.top ?? (revealLetterRange ? gridRevealTop : octaveGridMaskTop),
-          bottom: pianoMorphLayout?.bottom ?? octaveGridMaskBottom,
-          paused: !isPlaying, instant: Boolean(pianoMorphLayout) || gridMaskInstant,
+        use:lessonGridMask={{ enabled: (revealLetterRange && letterGridRevealing) || (section.id === 'octaves' ? octaveGridMinMidi > 57 : section.id === 'octave-numbers' && octaveGridRevealing),
+          top: revealLetterRange ? gridRevealTop : octaveGridMaskTop,
+          bottom: octaveGridMaskBottom,
+          paused: !isPlaying, instant: gridMaskInstant,
           durationMs: revealLetterRange || section.id === 'octave-numbers' ? 1200 : undefined, replayKey: gridMaskVersion,
           onComplete: () => gridMaskArrived(gridMaskVersion, sequenceToken) }}
         use:lessonScreenSlide={{ direction: gridVerticalShift ? 'to-offset' : null, offset: { x: 0, y: gridVerticalShift },
@@ -2060,6 +2026,7 @@
         style:width={`${shellWidth}px`} style:height={`${shellHeight}px`}>
         <div
           class="pitch-grid-field"
+          bind:this={pitchGridField}
           bind:clientWidth={viewportWidth}
           bind:clientHeight={viewportHeight}
         >
@@ -2093,6 +2060,14 @@
             </div>
 
             <div class="accidental-legend-overlay" aria-hidden="true">
+              {#if highlightUnnamedPitches}
+                {#each displayRows.filter(row => row.isAccidental) as row (row.toneNote)}
+                  <span class="unnamed-pitch-cell"
+                    style:top={`${rowCenter(row.toneNote)}%`}
+                    style:left={row.column === 'B' ? '0%' : '50%'}
+                    style:height={`${cellHeight}px`}></span>
+                {/each}
+              {/if}
               {#each blackKeyLabels as label (label.version)}
                 {@const row = sourceRowByTone.get(label.toneNote)!}
                 <span class="accidental-legend-label"
@@ -2167,9 +2142,12 @@
 
               {#if questionNote}
                 {@const questionRow = sourceRowByTone.get(questionNote.toneNote)}
+                {@const questionId = questionNote.id}
                 <span
                   class="mlt-lesson-note lesson-pitch-note is-current is-question-note"
                   use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: questionRow?.frequency }}
+                  use:lessonScreenSlide={{ direction: questionNote.slideIn ? 'enter-left' : null,
+                    paused: !isPlaying, onComplete: () => noteMotionArrived(questionId) }}
                   style:top={`${rowCenter(questionNote.toneNote)}%`}
                   style:left={`${questionNote.leftPercent + (questionNote.columnOffset ?? 0) * 100 / layoutGridColumnCount}%`}
                   style:color={questionRow?.hex ?? '#6a5140'}
@@ -2181,9 +2159,12 @@
 
               {#if transientChoiceNote}
                 {@const transientRow = sourceRowByTone.get(transientChoiceNote.toneNote)}
+                {@const transientId = transientChoiceNote.id}
                 <span
                   class="mlt-lesson-note lesson-pitch-note mlt-lesson-note--incorrect"
                   use:lessonNoteAppearance={{ audioOutput, cellWidth, frequency: transientRow?.frequency }}
+                  use:lessonScreenSlide={{ direction: transientChoiceNote.slideIn ? 'enter-left' : null,
+                    paused: !isPlaying, onComplete: () => noteMotionArrived(transientId) }}
                   style:top={`${rowCenter(transientChoiceNote.toneNote)}%`}
                   style:left={`${transientChoiceNote.leftPercent + (transientChoiceNote.columnOffset ?? 0) * 100 / layoutGridColumnCount}%`}
                   style:color={transientRow?.hex ?? '#6a5140'}
@@ -2195,7 +2176,7 @@
 
               {#each displayNotes as note (note.id)}
                 {@const row = sourceRowByTone.get(note.toneNote)}
-                {#if note.clickable || freeColumnPlacement}
+                {#if freeColumnPlacement}
                   <button
                     class={`mlt-lesson-note lesson-pitch-note is-clickable ${activeToneNote === note.toneNote ? 'is-active' : ''} ${note.label.length > 5 ? 'has-long-label' : ''}`}
                     class:mlt-lesson-note--capsule={Boolean(note.widthColumns)}
@@ -2210,11 +2191,8 @@
                     style:color={row?.hex ?? '#6a5140'}
                     style:width={note.widthColumns ? `${note.widthColumns * cellWidth}px` : undefined}
                     disabled={answerLocked || !isPlaying}
-                    aria-label={`${note.clickable ? 'Choose' : 'Play'} the note at ${row?.flatName ?? note.toneNote}`}
-                    onclick={() => {
-                      if (note.clickable) void handleNoteChoice(note.toneNote);
-                      else void playTone(note.toneNote, sequenceToken);
-                    }}
+                    aria-label={`Play the note at ${row?.flatName ?? note.toneNote}`}
+                    onclick={() => void playTone(note.toneNote, sequenceToken)}
                   >
                     <span class="mlt-lesson-note-label">{note.label}</span>
                   </button>
@@ -2249,7 +2227,7 @@
               {/if}
 
               {#if showOctaveBracket}
-                <PitchDistanceBracket side="right" top={rowCenter('A4')}
+                <PitchDistanceBracket side="right" label="octave" labelScale={2} top={rowCenter('A4')}
                   height={rowCenter('A3') - rowCenter('A4')}
                   left="calc(55% + var(--lesson-note-size) / 2 + 0.4rem)" />
               {/if}
@@ -2262,10 +2240,12 @@
           <div class="legend-spotlight" aria-hidden="true"></div>
         {/if}
       </div>
-      {#if compactGrid || pianoGridMorph}
+      {#if compactGrid}
         <div class="piano-space" bind:clientHeight={pianoSpaceHeight}>
           {#if showPiano}
-            <div class="piano-reveal" use:lessonScreenSlide={{ direction: pianoEntering ? 'enter-right' : null, paused: !isPlaying,
+            <div class="piano-reveal"
+              style:--piano-active-key-color={activeToneNote ? sourceRowByTone.get(activeToneNote)?.hex : undefined}
+              use:lessonScreenSlide={{ direction: pianoEntering ? 'enter-right' : null, paused: !isPlaying,
               replayKey: pianoSlideVersion, onComplete: () => pianoArrived(pianoSlideVersion, sequenceToken) }}>
               <PianoKeyboard minMidi={pianoLessonRange.minMidi} maxMidi={pianoLessonRange.maxMidi}
                 showLabels showOctaveLabels={false} labelFontSize={pianoLabelSize} visibleLabelMidi={visiblePianoLabelMidi}
@@ -2308,6 +2288,10 @@
   .question-avatar-anchor {
     position: relative;
     width: min(18rem, 100%);
+  }
+
+  .avatar-over-grid {
+    z-index: 3;
   }
 
   .choice-answers {
@@ -2432,6 +2416,12 @@
   }
 
   .accidental-legend-overlay { position: absolute; inset: 0 auto 0 0; width: var(--legend-width); z-index: 7; pointer-events: none; }
+  .unnamed-pitch-cell {
+    position: absolute;
+    width: 50%;
+    transform: translateY(-50%);
+    background: #ffe16a;
+  }
   .accidental-legend-label {
     position: absolute; width: 50%; display: grid; place-items: center; transform: translateY(-50%); text-align: center; white-space: nowrap;
     font-family: 'Atkinson Hyperlegible Next', sans-serif; font-weight: 700; line-height: 1;

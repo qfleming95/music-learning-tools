@@ -60,7 +60,6 @@ jobs:
         env:
           NODE_ENV: production
           BASE_URL: /${{ github.event.repository.name }}/
-          SKIP_PREVIEW_CAPTURE: 'true'
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

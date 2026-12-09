@@ -61,6 +61,35 @@ test('simultaneous pitches, drag retuning, cancellation, and subscriptions stay 
   }
 });
 
+test('a busy score updates only the sounding event on each playback frame', () => {
+  const previousRaf = globalThis.requestAnimationFrame;
+  const previousCancel = globalThis.cancelAnimationFrame;
+  let nextFrame!: FrameRequestCallback;
+  globalThis.requestAnimationFrame = callback => { nextFrame = callback; return 1; };
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    const audio = createLessonAudioOutput();
+    const counts = Array<number>(100).fill(0);
+    const unsubscribe = counts.map((_, index) => audio.subscribe(
+      () => counts[index]++, envelope => Boolean(envelope.noteIds?.includes(String(index))),
+    ));
+    const context = { currentTime: 1, destination: {}, createGain: () => ({ gain: { value: 1 }, connect() {} }) };
+    const voice = { connect() {} } as unknown as GainNode;
+    audio.connect(voice, context as unknown as AudioContext, 50, {
+      frequency: 440, noteIds: ['42'], start: 0, attackEnd: 0.025, peak: 0.05,
+    });
+    for (let frame = 0; frame < 60; frame++) nextFrame(frame);
+    assert.equal(counts[42], 60);
+    assert.equal(counts.reduce((sum, count) => sum + count), 60);
+    audio.forget(voice);
+    assert.equal(counts[42], 61, 'clear the sounding note after cancellation');
+    unsubscribe.forEach(stop => stop());
+  } finally {
+    globalThis.requestAnimationFrame = previousRaf;
+    globalThis.cancelAnimationFrame = previousCancel;
+  }
+});
+
 test('repeated score pitches fill only their own event, including overlapping releases', () => {
   const context = { currentTime: 1.2, destination: {}, createGain: () => ({ gain: { value: 1 }, connect() {} }) };
   const audio = createLessonAudioOutput();

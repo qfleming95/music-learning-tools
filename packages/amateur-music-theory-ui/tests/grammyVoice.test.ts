@@ -7,8 +7,30 @@ import ts from 'typescript';
 const source = await readFile(new URL('../src/grammyVoice.ts', import.meta.url), 'utf8');
 const { outputText } = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } });
 const moduleSource = outputText.replace('@mlt/talking-avatar', new URL('../../talking-avatar/src/voices.ts', import.meta.url).href);
-const { createGrammyVoiceSelection, isGrammyVoice } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
+const { createGrammyVoiceSelection, isGrammyVoice, prepareGrammySpeech } = await import(`data:text/javascript;base64,${Buffer.from(moduleSource).toString('base64')}`);
 const voice = (name: string, lang = 'en-CA') => ({ name, lang, voiceURI: name, localService: true, default: false }) as SpeechSynthesisVoice;
+
+test('Grammy uses the unstressed article in placement prompts and explanations', () => {
+  assert.equal(prepareGrammySpeech('Place a D on the grid.'), 'Place uh D on the grid.');
+  assert.equal(prepareGrammySpeech('A minor third has a distance of three pitches. A tritone has a distance of six.'),
+    'Uh minor third has uh distance of three pitches. Uh tritone has uh distance of six.');
+  assert.equal(prepareGrammySpeech('A scale, put simply, is a group of notes.'),
+    'Uh scale, put simply, is uh group of notes.');
+});
+
+test('Grammy preserves the note A and other articles', () => {
+  assert.equal(prepareGrammySpeech('A, B, F, and G are on spaces. A through G. A flat. A 4. A to C. A minor seventh chord.'),
+    'A, B, F, and G are on spaces. A through G. A flat. A 4. A to C. A minor seventh chord.');
+  assert.equal(prepareGrammySpeech('Place a note above A to create an interval.'),
+    'Place uh note above A to create an interval.');
+});
+
+test('Grammy cues the short vowel in octave and octaves', () => {
+  assert.equal(prepareGrammySpeech('This C repeats the first note, one octave higher.'),
+    'This C repeats the first note, one ock-tiv higher.');
+  assert.equal(prepareGrammySpeech('Octave numbers distinguish pitches in different OCTAVES.'),
+    'ock-tiv numbers distinguish pitches in different ock-tivs.');
+});
 
 test('Grammy prefers a male English voice over an exact-locale female voice', () => {
   const selection = createGrammyVoiceSelection();

@@ -1,6 +1,6 @@
 # Lesson Inspector
 
-Open Amateur Music Theory through the running Hub and enter Lesson 1.1, 1.2, or 1.3.
+Open Amateur Music Theory through the running Hub and select a lesson.
 The volume control shares one saved preference across all lessons, including
 muting and returns through the portal. It adjusts both note audio and Grammy.
 In 1.1.1.d, “Let's learn how this grid works.” precedes the first question and
@@ -19,15 +19,15 @@ receive pointer or keyboard input while paused. The toolbar and Inspector stay
 available; resuming through either control or the overlay removes the notice
 and continues the existing playback state.
 
-The piano enters in 1.2.5.a.3 with all key labels hidden. Each white-key label
-appears when its key sounds during the synchronized replay. In 1.2.5.b, each
+The piano enters in 1.3.1.a.3 with all key labels hidden. Each white-key label
+appears when its key sounds during the synchronized replay. In 1.3.1.b, each
 black key reveals its sharp and flat labels on its first playback. Revealed
 labels remain visible until the piano leaves; restarting clears them, and
 Inspector seeks restore labels from earlier playback without playing audio.
 
 ## Current coverage
 
-Lessons 1.1 through 1.3 have expected action sequences in every staged section.
+Lessons 1.1 through 1.4 have expected action sequences in every staged section.
 The 1.1 opening musical example and closing score also expose their score
 playback as a checkpoint.
 The closing musical example starts “See you next time!” alongside the score
@@ -112,16 +112,18 @@ The same pitchGrid stays mounted from 1.2.1 into 1.2.2. After the final
 placement replay, all three notes slide off to the right. Once every note
 has departed, the grid slides downward to align with the expanded grid's lower
 rows. Only after that slide completes does 1.2.2 begin and reveal upward
-through C5. Both motions use shared actions with pause and seek support.
+through G5. Both motions use shared actions with pause and seek support.
 
 In 1.2.2.a, the repeating letter sequence has no question note. The first
 question in 1.2.2.b begins with “Let's test your knowledge.” in an upper bubble,
-then shows the A note and question below it. The upper bubble stays for that
-question and disappears before the second question.
+then slides in the A note from the left before opening the question below it.
+The upper bubble stays for that question and disappears before the second
+question. Each subsequent reference note and each answer note slides in from
+the left. Answer notes sound after arriving.
 
 At the end of 1.2.2.b, all three completed note pairs slide off to the right
-before 1.2.3.a's A3/A4 pair slides in from the left. The A3–C5 pitchGrid stays
-mounted through both sections. The continuous 1.2.1–1.2.4 grid reserves the
+before 1.2.3.a's A3/A4 pair slides in from the left. The pitchGrid stays
+mounted and returns to A3–C5 for 1.2.3. The continuous 1.2.1–1.2.4 grid reserves the
 future C4–C6 layout height so its fitted cell size stays constant at handoffs.
 The 1.2.2 reveal mask clears after expansion so outgoing notes remain visible
 until they reach the screen edge.
@@ -148,13 +150,8 @@ result. Inspector restoration recreates earlier correct pairs. After the
 fourth answer, all eight notes slide off to the right before the closing
 Bravo; the completed expansion mask is removed so it cannot clip their exit.
 
-The same pitchGrid remains mounted from 1.2.4 into 1.2.5. After the notes exit
-and Grammy's closing Bravo, a one-second morph crops C6–C♯5 from the top,
-keeps C4 at the bottom, resizes the C4–C5 grid to the compact piano layout, and
-centers it in the workspace with room reserved below for the keyboard.
-The letter labels remain visible while the octave numbers fade out. The morph
-uses the pause-aware lesson clock and restores immediately for Inspector
-seeks or reduced motion. The next section begins only after it completes.
+Naming Simple Pitches ends after the closing Bravo in 1.2.4. Naming
+Chromatic Pitches opens separately with the compact C4–C5 piano layout.
 
 In 1.2.1.c, Grammy identifies C on the red line, D on a line, and E on a
 dashed line. Each labelled note slides from the left screen edge to a position
@@ -177,7 +174,7 @@ again. Keyboard users focus a pitch row, choose a column with Left/Right
 (Home/End reach the edges), then use Enter or Space to place the note.
 
 In 1.2.3.a, the two A notes slide in from the left before playback. The first
-comparison prompt is “Click on the higher pitch”. A correct naming answer
+comparison prompt asks whether the two pitches have the same letter name. A correct naming answer
 reveals both note letters immediately; wrong answers retain the hidden labels.
 Each pair exits to the right after its naming question, before the next pair
 enters. Inspector retries retain their existing Sub-Segment numbers.
@@ -203,7 +200,7 @@ In 1.1.1.d, each question note slides in from the screen's left edge while
 earlier answered notes remain visible. Retry and correct checkpoints restore
 that question's accumulated notes. **1.1.1.d.16** retains the five-note playback
 and closing hold. **1.1.1.d.17** slides all five notes together off the right
-screen edge before segment e begins. Both the note slides and Lesson 1.3's
+screen edge before segment e begins. Both the note slides and Lesson 1.4's
 chart entrance use the pause-aware `lessonScreenSlide` action in lesson-kit.
 
 The e and f placement groups also exit to the right after their completed
@@ -226,7 +223,7 @@ runner uses action markers and fast-forward state restoration when seeking to
 a later action. The High and Low and Match the Pitch scenes define their plans
 beside their existing task and question data.
 
-`src/lesson13Intervals.ts` defines Lesson 1.3's execution steps and Inspector
+`src/lesson13Intervals.ts` defines Lesson 1.4's execution steps and Inspector
 actions together. Its checkpoints restore note examples, progressively
 introduced chart rows, and prior sample answers. Retry and correct actions
 restore their question and run the requested branch. The chart stays beneath
@@ -269,3 +266,16 @@ In the already-running Hub, inspect a prompt, retry, and completion action in
 follows normal playback, that double-clicking a later action starts there, and
 that × dismissal lasts until refresh. Compare the right-hand panel on a wide
 window with its stacked narrow layout.
+
+## Repeated Grammy questions
+
+Use the full prompt for the first three questions in a repeated exercise. Starting
+with the fourth, use an authored short prompt that keeps any details needed to
+answer the current question. Use the same wording for the speech bubble, spoken
+narration, and Lesson Inspector. Start counting again when the exercise changes
+to a different task. Retries keep their original question position. Use that
+position with `repeatedQuestionPrompt` so a direct jump shows the same prompt as
+normal play.
+
+In 1.1.1.d, Grammy asks “Is this note on a line or space?” for the first three
+notes and “Line, or space?” for the last two.

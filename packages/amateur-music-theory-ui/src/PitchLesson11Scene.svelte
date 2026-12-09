@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { LessonDefinition, LessonSection } from './lessons';
+  import { pitchGridMusicalIntro, type LessonDefinition } from './lessons';
   import PitchLesson112HighLow from './PitchLesson112HighLow.svelte';
   import PitchLesson111LinesSpaces from './PitchLesson111LinesSpaces.svelte';
   import PitchLesson114MatchPitch from './PitchLesson114MatchPitch.svelte';
@@ -35,14 +35,8 @@
     finalOutroActive = true;
   }
 
-  $: musicalIntroSection = {
-    id: 'musical-introduction',
-    code: `${lesson.code}.0`,
-    label: 'Musical introduction',
-    description: 'Listen to the opening score before beginning the lesson subsections.',
-  } satisfies LessonSection;
   $: currentSection = currentStep === 0
-    ? musicalIntroSection
+    ? pitchGridMusicalIntro
     : lesson.sections[currentStep - 1] ?? lesson.sections[0];
 </script>
 

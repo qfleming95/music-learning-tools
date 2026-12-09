@@ -11,14 +11,16 @@ function cue(id: string, title: string, steps: readonly Step[]): LessonCue {
     actions: steps.flatMap(([actionId, actionTitle, detail]): LessonCueAction[] => [
       { id: actionId, title: actionTitle, detail: id === 'place-letters' && actionId === 'place-D4'
         ? `First speak “Let's practice placing notes on the grid.” in an upper bubble. Keep it above “Place a D on the grid.”, then remove the upper bubble for the next question. ${detail}`
-        : id === 'identify-next' && actionId === 'above-A'
-        ? `First speak “Let's test your knowledge.” in an upper bubble. Keep it visible above the first question, then remove it for the next question. ${detail}`
-        : id === 'compare-as' && (actionId === 'same-letter' || actionId.endsWith('-names'))
+        : id === 'identify-next' && actionId.startsWith('above-')
+        ? `${actionId === 'above-A' ? 'First speak “Let’s test your knowledge.” in an upper bubble. ' : ''}Slide the reference note in from the left before opening the question. Slide each answer note in before sounding it. ${detail}`
+        : id === 'compare-as' && actionId === 'same-letter'
         ? `${detail} Reveal both letter labels after the correct answer, then slide the pair off to the right before the next example enters.`
+        : id === 'compare-as' && actionId.endsWith('-names')
+        ? `Slide this new pair in from the left before opening the question. ${detail} Reveal both letter labels after the correct answer.`
         : id === 'compare-as' && actionId.endsWith('-distance')
-        ? `Slide this new pair in from the left before opening the question. ${detail}`
+        ? `${detail} Slide the pair off to the right after the correct answer.`
         : detail },
-      ...(detail === choice || detail === placement || detail === freePlacement ? [{
+      ...(detail.endsWith(choice) || detail === placement || detail === freePlacement || detail === accumulatingFreePlacement ? [{
         id: `retry-${actionId}`, title: 'If incorrect: “Try again.”',
         detail: 'Show the incorrect answer, sound it where applicable, speak “Try again,” then restore the same prompt.',
       }] : []),
@@ -30,7 +32,8 @@ const speech = 'Grammy speaks with the lesson avatar; wait for narration before 
 const tone = 'Show and sound this pitch, then pause briefly before the next action.';
 const choice = 'Show and unlock the choices as Grammy starts the prompt. Submitting an answer interrupts the question speech. Incorrect answers retry.';
 const placement = 'Unlock the pitch grid while Grammy speaks the prompt. Submitting a placement interrupts question speech. Incorrect placements retry.';
-const freePlacement = `Keep the D, F, and B prompts. Place each requested pitch in any invisible grid column. Circle notes snap to two-column positions; hold and move to preview placement, then release to submit and sound the pitch for ${lessonPacing.noteMs} ms. Keep earlier correct notes at the learner’s chosen columns; click them to hear them again. Incorrect pitches retry.`;
+const freePlacement = `Place the requested pitch in any grid column. Circle notes snap to two-column positions. Hold and move to preview placement, then release to submit and sound the pitch for ${lessonPacing.noteMs} ms. Incorrect pitches retry.`;
+const accumulatingFreePlacement = `${freePlacement} Keep earlier correct notes in their chosen columns and let learners click them to hear them again.`;
 const finish = 'Lock input, give completion feedback, then advance to the next subsection.';
 const quietFinish = 'Lock input, hold the completed example briefly, then advance to the next subsection.';
 
@@ -57,18 +60,18 @@ export const lesson12Cues: Record<string, readonly LessonCue[]> = {
         'Hold the completed A–G example, then slide all seven notes past the right screen edge before placement practice. Keep the pitchGrid visible.'],
     ]),
     cue('place-letters', 'Place three named notes', [
-      ['place-D4', 'Place D in any column', freePlacement], ['place-F4', 'Place F in any column', freePlacement],
-      ['place-B3', 'Place B in any column', freePlacement],
+      ['place-D4', 'Place D in any column', accumulatingFreePlacement], ['place-F4', 'Place F in any column', accumulatingFreePlacement],
+      ['place-B3', 'Place B in any column', accumulatingFreePlacement],
       ['finish', 'Replay completed notes and continue', `Lock input, replay the placed notes from left to right (${lessonPacing.noteMs} ms each, ${lessonPacing.betweenNotesMs} ms between notes), then hold for ${lessonPacing.afterExerciseMs} ms. Slide all notes off to the right and wait for their departure. Keep the grid visible and slide it downward to the next section's position before advancing.`],
     ]),
   ],
   'letter-cycle': [
     cue('repeat-cycle', 'Extend the repeating letter sequence', [
-      ['expand', '“After that, we start over and repeat the letters A through G.”', 'Grammy speaks while the grid reveals upward through C5. Higher rows and legend labels are pre-rendered; existing rows stay fixed. Keep the question note hidden.'],
+      ['expand', '“After the first seven letters, we start over and repeat A through G again.”', 'Grammy speaks while the grid reveals upward through G5. Higher rows and legend labels are pre-rendered; existing rows stay fixed. Keep the question note hidden.'],
     ]),
     cue('identify-next', 'Name the next letter', [
       ['above-A', 'What is directly above A?', choice], ['above-E', 'What is directly above E?', choice],
-      ['above-G', 'What is directly above G?', choice], ['finish', 'Complete Repeating Letter Names', 'Lock input and hold the completed answers, then slide all three note pairs off to the right. Wait for every departure before the Octaves section begins; keep the same A3–C5 pitchGrid visible.'],
+      ['above-G', 'What is directly above G?', choice], ['finish', 'Complete Repeating Letter Names', 'Lock input and hold the completed answers, then slide all three note pairs off to the right. Wait for every departure before the Octaves section begins on the same mounted pitch grid.'],
     ]),
   ],
   'octaves': [
@@ -79,11 +82,10 @@ export const lesson12Cues: Record<string, readonly LessonCue[]> = {
       ['bracket', '“The distance from one A to the next A is called an octave.”', 'Show the octave bracket while Grammy speaks.'],
     ]),
     cue('compare-as', 'Compare the two As', [
-      ['higher', 'Click on the higher pitch', choice],
       ['same-letter', 'Do they have the same letter name?', choice],
       ...octavePracticePairs.flatMap((pair): Step[] => [
-        [`${pair.id}-distance`, `Are ${pair.tones.join(' and ')} an octave apart?`, choice],
         [`${pair.id}-names`, 'Do they have the same letter names?', choice],
+        [`${pair.id}-distance`, `Are ${pair.tones.join(' and ')} an octave apart?`, choice],
       ]),
     ]),
     cue('name-octaves', 'Add octave numbers', [
@@ -105,7 +107,7 @@ export const lesson12Cues: Record<string, readonly LessonCue[]> = {
       ['after-G4', 'What note is just above G4?', choice],
       ['below-C6', 'What note is just below C6?', choice],
       ['below-D4', 'What note is just below D4?', choice],
-      ['finish', 'Complete Octave Numbers', 'Keep each correctly named adjacent-note pair in its own left-to-right position. After all four questions, slide all eight notes off to the right and wait for every departure before the closing Bravo. Then smoothly reshape the same grid from C4–C6 to C4–C5, resize it for the piano layout, and center it before starting 1.2.5.'],
+      ['finish', 'Complete Naming Simple Pitches', 'Keep each correctly named adjacent-note pair in its own left-to-right position. After all four questions, slide all eight notes off to the right and wait for every departure before the closing Bravo.'],
     ]),
   ],
   'accidentals': [
@@ -114,36 +116,51 @@ export const lesson12Cues: Record<string, readonly LessonCue[]> = {
       ['grid-playback', 'Play natural notes C4 through C5', 'Sound the grid notes from low to high.'],
       ['piano', '“On a piano, these are all the white keys.”', 'Slide the C4–C5 piano keyboard in with all key labels hidden, centered immediately beneath the fitted pitch grid. Wait for arrival before replaying.'],
       ['piano-playback', 'Play the grid and piano together', 'Replay C4 through C5; highlight each corresponding white key and reveal its label as playback starts. Keep earlier labels visible.'],
-      ['remaining-pitches', '“Now we’re going to learn the names of the rest of the pitches.”', speech],
+      ['remaining-pitches', '“but we’re still missing names for five pitches”', 'Move the white-keys sentence into an upper bubble, speak this line in a new bubble, and highlight the five unnamed pitch cells in yellow.'],
     ]),
-    cue('black-keys', 'Black keys have two names', [
+    cue('black-keys', 'Hear the black keys', [
       ['introduction', `“${blackKeySpeech.introduction[0]}”`, speech],
       ...blackKeyIntroduction.map((note): Step => [`play-${note}`, `Show and sound ${note}`, 'Add an unlabelled, pitch-coloured circle note and sound it with the piano. Retain earlier notes and piano labels.']),
+    ]),
+    cue('black-key-names', 'Why black keys have two names', [
       ['two-names', `“${blackKeySpeech.twoNames[0]}”`, speech],
-      ['flat-label', 'Prepare the flat-name example', 'Keep the notes circular and unlabelled before the A-cell motion in b.9. All pitch labels in this Section omit octave numbers.'],
-      ['flat-example', `“${blackKeySpeech.flatExample[0]}”`, 'Copy a blank A legend cell into the right-hand column, then slide down to A♭ while blending its colour. Fade in A♭ on arrival, reveal the same name in the circle note, hold its fill, and sound the pitch.'],
+      ['neighbors', `“${blackKeySpeech.neighbors[0]}”`, speech],
+    ]),
+    cue('flat-names', 'Name a pitch with a flat', [
+      ['flat-label', 'Prepare the flat-name example', 'Keep the notes circular and unlabelled before the A-cell motion in d.2. All pitch labels in this Section omit octave numbers.'],
+      ['flat-example', `“${blackKeySpeech.flatExample[0]}”`, 'Copy a blank A legend cell into the right-hand column, then slide down to A♭ while blending its colour. Fade in A♭ on arrival, reveal the same name in the circle note, hold its fill, and play G followed by A♭.'],
       ['flat-direction', `“${blackKeySpeech.flatDirection[0]}”`, 'Keep the circle note highlighted. Move the example bubble upwards and keep it above a second bubble with “lower” underlined.'],
-      ['sharp-label', 'Prepare the sharp-name example', 'Retain A♭ in its filled circle before the G-cell motion in b.12.'],
-      ['sharp-example', `“${blackKeySpeech.sharpExample[0]}”`, 'Copy a blank G legend cell across, then slide up while blending to A♭/G♯. Fade G♯ in on arrival and append G♯ to the circle’s A♭ label, expanding it into the first stadium. Keep its constant fill.'],
+    ]),
+    cue('sharp-names', 'Name a pitch with a sharp', [
+      ['sharp-label', 'Prepare the sharp-name example', 'Retain A♭ in its filled circle before the G-cell motion in e.2.'],
+      ['sharp-example', `“${blackKeySpeech.sharpExample[0]}”`, 'Copy a blank G legend cell across, then slide up while blending to A♭/G♯. Fade G♯ in on arrival and append G♯ to the circle’s A♭ label, expanding it into the first stadium. Keep its constant fill and play A followed by G♯.'],
       ['sharp-direction', `“${blackKeySpeech.sharpDirection[0]}”`, 'Move the example bubble upwards and keep it above a second bubble with “raise” underlined.'],
-      ...blackKeyDescent.map((note): Step => [`descend-${note}`, `Slide in both names for ${note}, then sound it`, 'Reveal legend labels from high to low; each arrival starts playback, adds both names inside its grid note, and expands it to fit. Retain every revealed name with a constant fill.']),
+    ]),
+    cue('black-key-review', 'Hear and name all five black keys', [
+      ['introduce-names', `“${blackKeySpeech.reviewIntro[0]}”`, speech],
+      ...blackKeyDescent.map((note): Step => [`descend-${note}`, `Read and reveal both names for ${note}`, 'Grammy points along the pitch row from the right side of the grid and reads both names while the legend cell slides in. On arrival, add both names inside the grid note. Sound the pitch when the cell has arrived and the narration has finished. Retain every revealed name with a constant fill.']),
       ['finish', 'Complete Sharps and Flats', finish],
     ]),
   ],
-  'naming-practice': [
-    cue('practice-intro', 'Start naming practice', [['start', '“Let’s practice!”', `${speech} Keep the same C4–C5 grid size as 1.2.5, with no octave numbers in labels or prompts.`]]),
-    cue('combined-names', 'Place pitches with two names', [
-      ['place-Bb4', 'Place B♭ / A♯', placement],
-      ['place-Gb4', 'Place G♭ / F♯', placement],
-      ['place-Db4', 'Place D♭ / C♯', placement],
-    ]),
+  'flat-practice': [
+    cue('practice-intro', 'Start naming practice', [['start', '“Let’s practice!”', `${speech} Keep the same C4–C5 grid size as 1.3.1, with no octave numbers in labels or prompts.`]]),
     cue('flat-practice', 'Place flat names', [
-      ['place-Eb4', 'Place E♭', placement], ['place-Ab4', 'Place A♭', placement],
-      ['place-Db4', 'Place D♭', placement],
+      ['place-Eb4', 'Place E♭', freePlacement], ['place-Ab4', 'Place A♭', freePlacement],
+      ['place-Db4', 'Place D♭', freePlacement],
     ]),
+  ],
+  'sharp-practice': [
     cue('sharp-practice', 'Place sharp names', [
-      ['place-Db4', 'Place C♯', placement], ['place-Gb4', 'Place F♯', placement],
-      ['place-Ab4', 'Place G♯', placement], ['finish', 'Complete Naming Practice', finish],
+      ['place-Db4', 'Place C♯', freePlacement], ['place-Gb4', 'Place F♯', freePlacement],
+      ['place-Ab4', 'Place G♯', freePlacement],
+    ]),
+  ],
+  'naming-practice': [
+    cue('combined-names', 'Place pitches with two names', [
+      ['place-Bb4', 'Place B♭ / A♯', freePlacement],
+      ['place-Gb4', 'Place G♭ / F♯', freePlacement],
+      ['place-Db4', 'Place D♭ / C♯', freePlacement],
+      ['finish', 'Complete Naming Practice', finish],
     ]),
   ],
 };

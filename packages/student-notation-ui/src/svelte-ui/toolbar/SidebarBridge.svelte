@@ -7,6 +7,8 @@
   import { onMount, onDestroy } from 'svelte';
   import { initLocalDrumSampleChoices } from '@components/canvas/drumGrid/drumGridInteractor.ts';
   import store from '@state/initStore.ts';
+  import { experimentalCLineEnabled, setExperimentalCLineEnabled } from '@state/experimentalCLine.ts';
+  import PitchGridController from '@components/canvas/PitchGrid/pitchGrid.ts';
   import columnMapService from '@services/columnMapService.ts';
   import LayoutService from '@services/layoutService.ts';
   import { preloadDrumSamples } from '@services/transport/drumManager.ts';
@@ -41,6 +43,7 @@
   let leftLegendCanvas: HTMLElement | null = null;
   let rightLegendToggleBtn: HTMLElement | null = null;
   let rightLegendCanvas: HTMLElement | null = null;
+  let experimentalCLineButton: HTMLElement | null = null;
 
   // Handoff button
   let takeToSingingTrainerBtn: HTMLElement | null = null;
@@ -172,6 +175,13 @@
     setTimeout(() => LayoutService.recalculateLayout(), 10);
   }
 
+  function handleExperimentalCLineToggle() {
+    const usePriorGridMode = experimentalCLineEnabled;
+    setExperimentalCLineEnabled(!usePriorGridMode);
+    experimentalCLineButton?.setAttribute('aria-pressed', String(usePriorGridMode));
+    PitchGridController.render();
+  }
+
   // Handoff handlers
   function showHandoffNotification(title: string, message: string, details: string[] = []): void {
     notificationSystem.show({
@@ -270,6 +280,9 @@
     leftLegendCanvas = document.getElementById('legend-left-canvas');
     rightLegendToggleBtn = document.getElementById('hide-rightlegend-toggle');
     rightLegendCanvas = document.getElementById('legend-right-canvas');
+    experimentalCLineButton = document.getElementById('experimental-c-line-toggle');
+    experimentalCLineButton?.setAttribute('aria-pressed', String(!experimentalCLineEnabled));
+    experimentalCLineButton?.addEventListener('click', handleExperimentalCLineToggle);
 
     // Handoff button
     takeToSingingTrainerBtn = document.getElementById('take-to-singing-trainer-button');
@@ -343,6 +356,7 @@
     buttonGridToggleBtn?.removeEventListener('click', handleButtonGridToggle);
     leftLegendToggleBtn?.removeEventListener('click', handleLeftLegendToggle);
     rightLegendToggleBtn?.removeEventListener('click', handleRightLegendToggle);
+    experimentalCLineButton?.removeEventListener('click', handleExperimentalCLineToggle);
 
   });
 </script>

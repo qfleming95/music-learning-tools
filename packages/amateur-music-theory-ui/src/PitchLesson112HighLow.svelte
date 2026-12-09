@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { intervalToneWaveform, standaloneToneWaveform } from './lessonTimbres';
+  import Lesson11NoteFace from './Lesson11NoteFace.svelte';
   import { createLessonQuestion } from '@mlt/lesson-kit';
   const questionNarration = createLessonQuestion(cancelLessonAvatarSpeech, setLessonAvatarThinking);
   import "@mlt/lesson-kit/styles.css";
@@ -12,7 +14,7 @@
   import LessonAvatarDock from './LessonAvatarDock.svelte';
   import { setLessonAvatarThinking, cancelLessonAvatarSpeech, speakWithLessonAvatar } from './lessonAvatar';
   import type { LessonSection } from './lessons';
-  import { lesson11PitchRange, lowIntroToneNotes, highIntroToneNotes, comparisonPairs, type ComparisonPair } from './lesson11PitchData';
+  import { lesson11PitchRange, lowIntroColumns, lowIntroMelody, lowIntroToneNotes, highIntroMelody, highIntroToneNotes, comparisonPairs, type ComparisonPair } from './lesson11PitchData';
   import lessonScoreFile from './lesson-assets/SN-score-April21.json';
   import { Lesson11Motion } from './lesson11Motion.svelte';
   import { comparisonFinishActions, comparisonFinishCheckpoint } from './lesson11MotionPlan';
@@ -43,6 +45,10 @@
   export let volume = 72;
   export let actionSkipSignal = 0;
   export let phase: 'musical-intro' | 'musical-outro' | 'placement' | 'comparison' = 'placement';
+  export let score: ScoreData | undefined = undefined;
+  export let visibleScoreMeasures: number | undefined = undefined;
+  export let scorePitchPadding: number | undefined = undefined;
+  export let introGreeting = 'Hello';
   export let onMusicalIntroComplete: (() => void) | undefined = undefined;
   export let onMusicalOutroComplete: (() => void) | undefined = undefined;
   export let onPlacementComplete: (() => void) | undefined = undefined;
@@ -73,7 +79,7 @@
     startColumnIndex: number;
     endColumnIndex: number;
     color: string;
-    shape: ScoreNoteShape;
+    shape: string;
     isDrum?: boolean;
     uuid: string;
   };
@@ -96,6 +102,7 @@
     macrobeatGroupings: number[];
     macrobeatBoundaryStyles: string[];
     tempo: number;
+    pitchRange?: { topIndex: number; bottomIndex: number };
   };
 
   type StudentNotationScoreFile = {
@@ -148,10 +155,12 @@
     startSlot: number;
     durationMs: number;
     frequency: number;
+    rowIndex: number;
   };
 
   type IntroExampleNoteRenderItem = {
     id: string;
+    columns?: number;
     toneNote: string;
     top: string;
     left: string;
@@ -188,8 +197,9 @@
   const pitchGridFallbackColumnSize = 18;
   const pitchGridMinHitTargetSize = 32;
   const pitchGridMaxHitTargetSize = 48;
-  const pitchGridSingingConfig: SingingModeConfig = { pitchHistory: [] };
-  const lessonScore = (lessonScoreFile as StudentNotationScoreFile).data;
+  const pitchGridSingingConfig: SingingModeConfig = { pitchHistory: [], continuousRedraw: false };
+  const lessonScore = score ?? (lessonScoreFile as StudentNotationScoreFile).data;
+  const rowIndexByTone = new Map(pitchRows.map((row, index) => [row.toneNote, index]));
   const sixteenthStamps: SixteenthStampDefinition[] = [
     { id: 1, diamonds: [0], ovals: [] },
     { id: 2, diamonds: [1], ovals: [] },
@@ -208,15 +218,7 @@
     { id: 15, diamonds: [0, 1, 2, 3], ovals: [] },
   ];
   const sixteenthStampById = new Map(sixteenthStamps.map((stamp) => [stamp.id, stamp]));
-  const rowIndexByTone = new Map(pitchRows.map((row, index) => [row.toneNote, index]));
-  const introScoreViewportStartRow = rowIndexByTone.get(lesson11PitchRange.high) ?? 0;
-  const introScoreViewportEndRow = rowIndexByTone.get(lesson11PitchRange.low) ?? rowCount - 1;
-  const resetRowIndex = Math.floor((introScoreViewportStartRow + introScoreViewportEndRow) / 2);
   const resetY = 50;
-  const introScoreViewportRowCount = Math.max(
-    1,
-    introScoreViewportEndRow - introScoreViewportStartRow + 1
-  );
   const scoreStampDiamondViewBox = '0 0 25 100';
   const scoreStampDiamondPath = 'M 12.5 2 L 2 12.5 L 2 87.5 L 12.5 98 L 23 87.5 L 23 12.5 Z';
   const scoreTempo = Number.isFinite(lessonScore.tempo) && lessonScore.tempo > 0
@@ -230,8 +232,25 @@
   const scoreTotalColumns = getScoreTotalColumns(lessonScore);
   const scoreTotalSlots = scoreTotalColumns * 2;
   const scoreBoundaryStylesByColumn = getScoreBoundaryStylesByColumn(lessonScore);
+  const measureEndColumns = [...scoreBoundaryStylesByColumn]
+    .filter(([, style]) => style === 'solid')
+    .map(([column]) => column);
+  const visibleScoreColumns = visibleScoreMeasures === undefined
+    ? scoreTotalColumns
+    : measureEndColumns[visibleScoreMeasures - 1] ?? scoreTotalColumns;
+  const scrollsScore = visibleScoreColumns < scoreTotalColumns;
   const scorePlaybackEvents = buildScorePlaybackEvents(lessonScore);
   const scorePlaybackEventsBySlot = groupScoreEventsBySlot(scorePlaybackEvents);
+  const scorePitchRows = scorePlaybackEvents.map((event) => event.rowIndex);
+  const fittedScoreRange = scorePitchPadding !== undefined && scorePitchRows.length > 0
+    ? {
+        topIndex: clampRowIndex(Math.min(...scorePitchRows) - scorePitchPadding),
+        bottomIndex: clampRowIndex(Math.max(...scorePitchRows) + scorePitchPadding),
+      }
+    : score?.pitchRange;
+  const introScoreViewportStartRow = fittedScoreRange?.topIndex ?? rowIndexByTone.get(lesson11PitchRange.high) ?? 0;
+  const introScoreViewportEndRow = fittedScoreRange?.bottomIndex ?? rowIndexByTone.get(lesson11PitchRange.low) ?? rowCount - 1;
+  const resetRowIndex = Math.floor((introScoreViewportStartRow + introScoreViewportEndRow) / 2);
   const dragPreviewThrottleMs = 40;
 
   function clampRowIndex(rowIndex: number): number {
@@ -284,7 +303,8 @@
     const noteEvents = score.placedNotes
       .filter((note) => !note.isDrum)
       .map((note): ScorePlaybackEvent | null => {
-        const frequency = getFrequencyForRow(getScoreNoteRow(note));
+        const rowIndex = getScoreNoteRow(note);
+        const frequency = getFrequencyForRow(rowIndex);
         if (!frequency) return null;
         const columnSpan = Math.max(1, note.endColumnIndex - note.startColumnIndex + 1);
         return {
@@ -293,6 +313,7 @@
           startSlot: Math.max(0, note.startColumnIndex * 2),
           durationMs: columnSpan * scoreColumnDurationMs * 0.92,
           frequency,
+          rowIndex,
         };
       })
       .filter((event): event is ScorePlaybackEvent => event !== null);
@@ -305,8 +326,8 @@
       const events: ScorePlaybackEvent[] = [];
       for (const slot of stamp.diamonds) {
         const shapeKey = `diamond_${slot}`;
-        const row = baseRow + (placement.shapeOffsets?.[shapeKey] ?? 0);
-        const frequency = getFrequencyForRow(row);
+        const rowIndex = clampRowIndex(baseRow + (placement.shapeOffsets?.[shapeKey] ?? 0));
+        const frequency = getFrequencyForRow(rowIndex);
         if (!frequency) continue;
         events.push({
           id: `stamp-${placement.id}-${shapeKey}`,
@@ -314,13 +335,14 @@
           startSlot: Math.max(0, placement.startColumn * 2 + slot),
           durationMs: scoreSlotDurationMs * 0.92,
           frequency,
+          rowIndex,
         });
       }
 
       for (const slot of stamp.ovals) {
         const shapeKey = `oval_${slot}`;
-        const row = baseRow + (placement.shapeOffsets?.[shapeKey] ?? 0);
-        const frequency = getFrequencyForRow(row);
+        const rowIndex = clampRowIndex(baseRow + (placement.shapeOffsets?.[shapeKey] ?? 0));
+        const frequency = getFrequencyForRow(rowIndex);
         if (!frequency) continue;
         events.push({
           id: `stamp-${placement.id}-${shapeKey}`,
@@ -328,6 +350,7 @@
           startSlot: Math.max(0, placement.startColumn * 2 + slot),
           durationMs: scoreSlotDurationMs * 2 * 0.92,
           frequency,
+          rowIndex,
         });
       }
 
@@ -439,16 +462,17 @@
   let scorePreludeRunning = false;
   let scorePlaybackVisible = isMusicalScorePhase;
   let skipScorePreludeRequested = false;
-  let scoreCursorColumn = 0;
+  let scoreCursor: HTMLDivElement;
+  let scoreLayer: HTMLDivElement;
+  let scoreCursorAtEnd = false;
   let scoreColumnWidthPx = pitchGridCellWidth;
   let scoreWidthPx = scoreTotalColumns * pitchGridCellWidth;
   let scoreShapeHeightPx = pitchGridCellHeight;
   let scoreColumnGuides: ScoreColumnGuide[] = [];
   let scoreNoteRenderItems: ScoreNoteRenderItem[] = [];
   let scoreStampRenderItems: ScoreStampRenderItem[] = [];
-  let activeScoreItemIds = new Set<string>();
   let introExampleNotes: IntroExampleNoteRenderItem[] = [];
-  let activeIntroExampleTone: string | null = null;
+  let activeIntroExampleId: string | null = null;
   let sourceNoteActive = false;
   let dragPreviewVoice: ActiveVoice | null = null;
   let dragPreviewRow: number | null = null;
@@ -486,30 +510,31 @@
   let waitPaused = false;
   let sequenceToken = 0;
   const activeVoices = new Set<ActiveVoice>();
-  let scoreCursorAnimationFrame: number | null = null;
-  let scoreCursorStartedAt = 0;
-  let scoreCursorPausedElapsedMs = 0;
-  const scoreHighlightTimers = new Set<ReturnType<typeof setTimeout>>();
+  let scoreCursorAnimation: Animation | undefined;
+  let scoreScrollAnimation: Animation | undefined;
   let audioContext: AudioContext | null = null;
+  let scoreAudioContext: AudioContext | null = null;
   let lastActionSkipSignal = actionSkipSignal;
   let actionSkipSignalReady = false;
   let actionSkipEpoch = 0;
   const actionSkipResolvers = new Set<() => void>();
-  const defaultLessonWaveform: OscillatorType = 'triangle';
-  const dragPreviewWaveform: OscillatorType = 'sawtooth';
   let visiblePitchGridStartRow = 0;
   let visiblePitchGridEndRow = rowCount - 1;
   let visiblePitchGridRowCount = rowCount;
   let pitchGridLayoutColumnCount = scoreTotalColumns;
   let pitchGridContentWidth = 0;
 
-  $: visiblePitchGridStartRow = introScoreViewportStartRow;
-  $: visiblePitchGridEndRow = introScoreViewportEndRow;
+  $: visiblePitchGridStartRow = introRunning
+    ? getRowIndexForTone(highIntroToneNotes[highIntroToneNotes.length - 1])
+    : introScoreViewportStartRow;
+  $: visiblePitchGridEndRow = introRunning
+    ? getRowIndexForTone(lowIntroToneNotes[0])
+    : introScoreViewportEndRow;
   $: visiblePitchGridRowCount = Math.max(1, visiblePitchGridEndRow - visiblePitchGridStartRow + 1);
-  $: pitchGridLayoutColumnCount =
+  $: pitchGridLayoutColumnCount = introRunning ? lowIntroColumns :
     !isMusicalScorePhase && pitchGridFrameWidth > 0 && pitchGridFrameWidth <= 760
       ? 22
-      : scoreTotalColumns;
+      : visibleScoreColumns;
   // Every segment uses one scale for time columns and half-cell pitch rows.
   // Measure the available frame, then let the fitted shell keep its own size.
   $: gridLayout = calculateLessonGridLayout({
@@ -568,8 +593,8 @@
     { id: 'closing-low', top: `${rowCenter(getRowIndexForTone('A3'))}%`, left: '39%', frequency: getFrequencyForToneNote('A3') ?? undefined },
     { id: 'closing-high', top: `${rowCenter(getRowIndexForTone('A5'))}%`, left: '66%', frequency: getFrequencyForToneNote('A5') ?? undefined },
   ];
-  $: scoreColumnWidthPx = scoreTotalColumns > 0 && pitchGridContentWidth > 0
-    ? Math.min(pitchGridCellWidth, pitchGridContentWidth / scoreTotalColumns)
+  $: scoreColumnWidthPx = pitchGridContentWidth > 0
+    ? Math.min(pitchGridCellWidth, pitchGridContentWidth / visibleScoreColumns)
     : pitchGridCellWidth;
   $: scoreWidthPx = scoreTotalColumns * scoreColumnWidthPx;
   $: scoreShapeHeightPx = pitchGridCellHeight;
@@ -636,12 +661,13 @@
       .filter((note) => !note.isDrum)
       .map((note) => {
         const row = getScoreNoteRow(note);
+        const shape = note.shape === 'diamond' || note.shape === 'oval' ? note.shape : 'circle';
         const baseLeft = note.startColumnIndex * columnWidthPx;
-        const baseWidth = note.shape === 'diamond' ? columnWidthPx * 0.5 : note.shape === 'oval' ? columnWidthPx : columnWidthPx * 2;
-        const baseEndColumn = note.shape === 'circle'
+        const baseWidth = shape === 'diamond' ? columnWidthPx * 0.5 : shape === 'oval' ? columnWidthPx : columnWidthPx * 2;
+        const baseEndColumn = shape === 'circle'
           ? note.startColumnIndex + 1
           : note.startColumnIndex;
-        const tailStartColumn = note.shape === 'circle'
+        const tailStartColumn = shape === 'circle'
           ? note.startColumnIndex + 1
           : note.startColumnIndex + 0.5;
         const tailEndColumn = note.endColumnIndex + 1;
@@ -651,19 +677,19 @@
           ? Math.max(0, (tailEndColumn - tailStartColumn) * columnWidthPx)
           : 0;
 
-        const isCapsule = note.shape === 'circle' && hasTail;
+        const isCapsule = shape === 'circle' && hasTail;
         return {
           id: note.uuid,
           isCapsule,
           top: `${rowCenter(row)}%`,
           color: note.color,
-          shape: note.shape,
+          shape,
           leftPx: isCapsule ? baseLeft + columnWidthPx - shapeHeightPx / 2 : baseLeft,
           widthPx: Math.max(5, isCapsule ? (note.endColumnIndex - note.startColumnIndex - 1) * columnWidthPx + shapeHeightPx : baseWidth),
           frequency: pitchRows[row]?.frequency,
           heightPx: shapeHeightPx,
           tailLeftPx,
-          tailWidthPx: note.shape === 'circle' ? 0 : tailWidthPx,
+          tailWidthPx: shape === 'circle' ? 0 : tailWidthPx,
         };
       });
   }
@@ -717,13 +743,14 @@
 
   function beginSequence(cancelSpeech = true): number {
     sequenceToken += 1;
+    scoreOriginMs = null;
+    scoreAudioContext = null;
     motion.cancel();
     questionNarration.submit();
     resolveActionSkipWaiters();
     sourceNoteActive = false;
     stopTone();
     stopScoreCursorAnimation();
-    clearScoreHighlights();
     clearIntroExampleNotes();
     clearFlashRegion();
     cancelWait(true);
@@ -750,73 +777,47 @@
     }, durationMs);
   }
 
-  function getScoreCursorColumnFromElapsed(elapsedMs: number): number {
-    const progress = Math.max(
-      0,
-      Math.min(1, elapsedMs / (scoreTotalSlots * scorePlaybackSlotDurationMs)),
-    );
-    return progress * scoreTotalColumns;
-  }
-
-  function updateScoreCursorAnimation(token: number): void {
-    if (!scorePreludeRunning || !scorePlaybackVisible || !isCurrentSequence(token)) {
-      scoreCursorAnimationFrame = null;
-      return;
-    }
-
-    const elapsedMs = scoreCursorPausedElapsedMs + (performance.now() - scoreCursorStartedAt);
-    scoreCursorColumn = getScoreCursorColumnFromElapsed(elapsedMs);
-    scoreCursorAnimationFrame = requestAnimationFrame(() => updateScoreCursorAnimation(token));
-  }
-
-  function startScoreCursorAnimation(token: number): void {
+  function startScoreCursorAnimation(): void {
     stopScoreCursorAnimation();
-    scoreCursorColumn = 0;
-    scoreCursorPausedElapsedMs = 0;
-    scoreCursorStartedAt = performance.now();
-    scoreCursorAnimationFrame = requestAnimationFrame(() => updateScoreCursorAnimation(token));
-  }
-
-  function pauseScoreCursorAnimation(): void {
-    if (scoreCursorAnimationFrame === null) return;
-    cancelAnimationFrame(scoreCursorAnimationFrame);
-    scoreCursorAnimationFrame = null;
-    scoreCursorPausedElapsedMs += performance.now() - scoreCursorStartedAt;
-    scoreCursorColumn = getScoreCursorColumnFromElapsed(scoreCursorPausedElapsedMs);
-  }
-
-  function resumeScoreCursorAnimation(token: number): void {
-    if (!scorePreludeRunning || !scorePlaybackVisible || scoreCursorAnimationFrame !== null) return;
-    scoreCursorStartedAt = performance.now();
-    scoreCursorAnimationFrame = requestAnimationFrame(() => updateScoreCursorAnimation(token));
+    const timing: KeyframeAnimationOptions = {
+      duration: scoreTotalSlots * scorePlaybackSlotDurationMs,
+      fill: 'forwards',
+    };
+    scoreCursorAnimation = scoreCursor?.animate(
+      [{ transform: 'translateX(0)' }, { transform: 'translateX(var(--score-width))' }],
+      timing,
+    );
+    if (scrollsScore) {
+      scoreScrollAnimation = scoreLayer?.animate(
+        [{ transform: 'translateX(0)' }, { transform: 'translateX(var(--score-scroll-end))' }],
+        timing,
+      );
+    }
+    if (!canAdvancePlayback()) {
+      scoreCursorAnimation?.pause();
+      scoreScrollAnimation?.pause();
+    }
   }
 
   function stopScoreCursorAnimation(): void {
-    if (scoreCursorAnimationFrame !== null) {
-      cancelAnimationFrame(scoreCursorAnimationFrame);
-      scoreCursorAnimationFrame = null;
-    }
-    scoreCursorPausedElapsedMs = 0;
+    scoreCursorAnimation?.cancel();
+    scoreCursorAnimation = undefined;
+    scoreScrollAnimation?.cancel();
+    scoreScrollAnimation = undefined;
   }
 
-  function clearScoreHighlights(): void {
-    scoreHighlightTimers.forEach((timer) => clearTimeout(timer));
-    scoreHighlightTimers.clear();
-    activeScoreItemIds = new Set();
-  }
 
-  function setIntroExampleNotes(toneNotes: string[], retain = false): void {
-    const notes = toneNotes.map((toneNote, index) => {
-      const rowIndex = getRowIndexForTone(toneNote);
-      const leftPercent = 30 + index * 18;
-      return {
-        id: `intro-example-${toneNote}`,
-        toneNote,
-        top: `${rowCenter(rowIndex)}%`,
-        left: `${leftPercent}%`,
-        color: pitchRows[rowIndex]?.hex ?? '#6a5140',
-        isActive: activeIntroExampleTone === toneNote,
-      };
+  function setIntroScore(melody: typeof lowIntroMelody, retain = false): void {
+    const notes = melody.flatMap(({ tone, id, startColumn, columns }) => {
+      if (tone === null) return [];
+      const row = getRowIndexForTone(tone);
+      return [{
+        id, toneNote: tone, columns,
+        top: `${rowCenter(row)}%`,
+        left: `${100 * (startColumn + columns / 2) / lowIntroColumns}%`,
+        color: pitchRows[row].hex,
+        isActive: false,
+      }];
     });
     introExampleNotes = retain ? [...introExampleNotes, ...notes] : notes;
   }
@@ -855,35 +856,20 @@
     if (introExampleNotes.length === 0) return;
     introExampleNotes = introExampleNotes.map((note) => ({
       ...note,
-      isActive: activeIntroExampleTone === note.toneNote,
+      isActive: activeIntroExampleId === note.id,
     }));
   }
 
   function clearIntroExampleNotes(): void {
     introExampleNotes = [];
-    activeIntroExampleTone = null;
+    activeIntroExampleId = null;
   }
 
-  function setActiveIntroExampleTone(toneNote: string | null): void {
-    activeIntroExampleTone = toneNote;
+  function setActiveIntroExampleId(id: string | null): void {
+    activeIntroExampleId = id;
     refreshIntroExampleNotes();
   }
 
-  function activateScoreEvent(event: ScorePlaybackEvent, token: number): void {
-    if (!isCurrentSequence(token)) return;
-    const nextActiveIds = new Set(activeScoreItemIds);
-    event.visualIds.forEach((id) => nextActiveIds.add(id));
-    activeScoreItemIds = nextActiveIds;
-
-    const timer = setTimeout(() => {
-      scoreHighlightTimers.delete(timer);
-      if (!isCurrentSequence(token)) return;
-      const remainingActiveIds = new Set(activeScoreItemIds);
-      event.visualIds.forEach((id) => remainingActiveIds.delete(id));
-      activeScoreItemIds = remainingActiveIds;
-    }, event.durationMs / scorePlaybackRate);
-    scoreHighlightTimers.add(timer);
-  }
 
   function waitMs(durationMs: number): Promise<void> {
     cancelWait(false);
@@ -899,13 +885,8 @@
         resolve();
       };
 
-      if (!isPlaying) {
-        waitPaused = true;
-        return;
-      }
-
-      waitStartedAt = performance.now();
-      waitTimer = setTimeout(() => waitResolve?.(), waitRemainingMs);
+      waitPaused = true;
+      resumeSequencing();
     });
   }
 
@@ -964,25 +945,58 @@
     if (origin === 'avatar') notePlacedOnGrid = false;
   }
 
-  function pauseSequencing(): void {
+  let scoreOriginMs: number | null = null;
+  let scoreElapsedMs = 0;
+  let nextScoreSlot = 0;
+
+  function scoreNowMs(): number {
+    return scoreAudioContext ? scoreAudioContext.currentTime * 1000 : performance.now();
+  }
+
+  function pauseSequenceTiming(): void {
+    if (scoreOriginMs !== null) {
+      scoreElapsedMs = scoreNowMs() - scoreOriginMs;
+      scoreOriginMs = null;
+      nextScoreSlot = 0;
+      stopTone();
+    }
     if (waitTimer) {
       clearTimeout(waitTimer);
       waitTimer = null;
       waitRemainingMs = Math.max(0, waitRemainingMs - (performance.now() - waitStartedAt));
       waitPaused = true;
     }
-    pauseScoreCursorAnimation();
-    clearScoreHighlights();
+    scoreCursorAnimation?.pause();
+    scoreScrollAnimation?.pause();
+  }
+
+  function pauseSequencing(): void {
+    pauseSequenceTiming();
     stopTone();
     sourceNoteActive = false;
   }
 
+  function canAdvancePlayback(): boolean {
+    return isPlaying && (!scoreAudioContext || scoreAudioContext.state === 'running');
+  }
+
+  function syncScoreAudioState(): void {
+    if (!scoreAudioContext) return;
+    if (canAdvancePlayback()) resumeSequencing();
+    else pauseSequenceTiming();
+  }
+
   function resumeSequencing(): void {
+    if (!canAdvancePlayback()) return;
+    if (scoreCursorAnimation?.playState === 'paused') scoreCursorAnimation.play();
+    if (scoreScrollAnimation?.playState === 'paused') scoreScrollAnimation.play();
     if (!waitPaused || !waitResolve) return;
     waitPaused = false;
     waitStartedAt = performance.now();
-    waitTimer = setTimeout(() => waitResolve?.(), waitRemainingMs);
-    resumeScoreCursorAnimation(sequenceToken);
+    waitTimer = setTimeout(() => {
+      if (canAdvancePlayback()) waitResolve?.();
+      else pauseSequenceTiming();
+    }, waitRemainingMs);
   }
 
   async function ensureAudioContext(): Promise<AudioContext | null> {
@@ -993,6 +1007,17 @@
     } catch {
       return null;
     }
+  }
+
+  function prepareScoreAudio(): AudioContext | null {
+    try {
+      audioContext ??= new AudioContext();
+    } catch {
+      return null;
+    }
+    audioContext.addEventListener('statechange', syncScoreAudioState);
+    if (audioContext.state === 'suspended') void audioContext.resume().catch(() => {});
+    return audioContext;
   }
 
   function disposeVoice(voice: ActiveVoice): void {
@@ -1039,7 +1064,7 @@
     const peak = 0.055;
     const voice: ActiveVoice = { oscillator, gain, stopped: false };
 
-    oscillator.type = dragPreviewWaveform;
+    oscillator.type = standaloneToneWaveform;
     oscillator.frequency.setValueAtTime(frequency, now);
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(peak, now + 0.025);
@@ -1131,14 +1156,14 @@
     durationMs: number,
     peakGain: number,
     token: number,
-    waveform: OscillatorType = defaultLessonWaveform,
-    noteIds?: readonly string[]
+    waveform: OscillatorType = standaloneToneWaveform,
+    noteIds?: readonly string[],
+    now = context.currentTime,
   ): void {
     if (!isCurrentSequence(token) || !isPlaying) return;
 
     const oscillator = context.createOscillator();
     const gain = context.createGain();
-    const now = context.currentTime;
     const durationSeconds = Math.max(0.06, durationMs / 1000);
     const releaseStart = now + Math.max(0.03, durationSeconds - 0.04);
     const endTime = now + durationSeconds;
@@ -1161,20 +1186,12 @@
     oscillator.stop(endTime + 0.02);
   }
 
-  async function playScoreEvent(event: ScorePlaybackEvent, token: number): Promise<void> {
-    if (!isCurrentSequence(token) || !isPlaying) return;
-    const context = await ensureAudioContext();
-    if (!context || !isCurrentSequence(token) || !isPlaying) return;
-    const peak = 0.052;
-    startVoice(context, event.frequency, event.durationMs / scorePlaybackRate, peak, token, defaultLessonWaveform, event.visualIds);
-  }
-
   async function playTone(
     frequency: number,
     durationMs: number,
     region: PitchRegion,
     token: number,
-    waveform: OscillatorType = defaultLessonWaveform,
+    waveform: OscillatorType = standaloneToneWaveform,
     showRegionPulse = true
   ): Promise<void> {
     if (!isCurrentSequence(token) || !isPlaying) return;
@@ -1182,8 +1199,7 @@
     if (!context || !isCurrentSequence(token)) return;
 
     stopTone();
-    const waveGain = waveform === 'sawtooth' ? 0.058 : 0.08;
-    const peak = waveGain;
+    const peak = waveform === standaloneToneWaveform ? 0.058 : 0.08;
     startVoice(context, frequency, durationMs, peak, token, waveform);
 
     if (showRegionPulse) pulseRegion(region, durationMs + 60);
@@ -1192,22 +1208,19 @@
     stopTone();
   }
 
-  async function playToneNoteSequence(
-    toneNotes: string[],
-    region: PitchRegion,
-    token: number
-  ): Promise<void> {
-    for (const toneNote of toneNotes) {
-      const frequency = getFrequencyForToneNote(toneNote);
-      if (!frequency || !isCurrentSequence(token)) return;
-      setActiveIntroExampleTone(toneNote);
-      await playTone(frequency, 460, region, token, 'sawtooth');
+  async function playIntroMelody(melody: typeof lowIntroMelody, region: PitchRegion, token: number): Promise<void> {
+    const beatMs = 60000 / 146;
+    for (const { tone, beats, id } of melody) {
       if (!isCurrentSequence(token)) return;
-      setActiveIntroExampleTone(null);
-      await waitMs(110);
-      if (!isCurrentSequence(token)) return;
+      setActiveIntroExampleId(tone === null ? null : id);
+      if (tone === null) {
+        await waitMs(beats * beatMs);
+      } else {
+        const frequency = getFrequencyForToneNote(tone);
+        if (frequency !== null) await playTone(frequency, beats * beatMs, region, token);
+      }
     }
-    setActiveIntroExampleTone(null);
+    if (isCurrentSequence(token)) setActiveIntroExampleId(null);
   }
 
   function getComparisonQuestion(pair: ComparisonPair): string {
@@ -1303,7 +1316,7 @@
       durationMs,
       getComparisonRegion(rowIndex),
       token,
-      'sawtooth',
+      intervalToneWaveform,
       false
     );
 
@@ -1428,7 +1441,7 @@
             const frequency = getFrequencyForRow(note.rowIndex);
             if (!frequency) continue;
             activeSettledComparisonNoteId = note.id;
-            await playTone(frequency, 135, getComparisonRegion(note.rowIndex), token, 'sawtooth', false);
+            await playTone(frequency, 135, getComparisonRegion(note.rowIndex), token, intervalToneWaveform, false);
             if (!isCurrentSequence(token)) return;
             await waitMs(38);
             if (!isCurrentSequence(token)) return;
@@ -1626,7 +1639,7 @@
     skipScorePreludeRequested = false;
     scorePlaybackVisible = false;
     scorePreludeRunning = false;
-    scoreCursorColumn = 0;
+    scoreCursorAtEnd = false;
     await startIntroSequence();
   }
 
@@ -1635,7 +1648,7 @@
     mark('musical-score', 'play');
     scorePreludeRunning = true;
     scorePlaybackVisible = true;
-    scoreCursorColumn = 0;
+    scoreCursorAtEnd = false;
     complete = false;
     taskIndex = -1;
     interactionEnabled = false;
@@ -1665,31 +1678,53 @@
     await waitMs(260);
     if (!isCurrentSequence(token)) return false;
 
-    startScoreCursorAnimation(token);
+    // Gate score timing before scheduling any oscillators. A suspended audio
+    // clock would otherwise give notes from successive slots the same start time.
+    const context = prepareScoreAudio();
+    scoreAudioContext = context;
+    if (!canAdvancePlayback()) {
+      await waitMs(0);
+      if (!isCurrentSequence(token)) return false;
+    }
+    startScoreCursorAnimation();
     if (isMusicalOutro) {
       sayDuringScorePrelude('See you next time!', token);
     }
     const greetingSlot = Math.floor(scoreTotalSlots / 2);
     let greetingSpoken = false;
-    for (let slot = 0; slot < scoreTotalSlots; slot += 1) {
-      if (!isMusicalOutro && !greetingSpoken && slot >= greetingSlot) {
+    scoreElapsedMs = 0;
+    nextScoreSlot = 0;
+    scoreOriginMs = scoreNowMs();
+    const duration = scoreTotalSlots * scorePlaybackSlotDurationMs;
+    while (isCurrentSequence(token)) {
+      scoreOriginMs ??= scoreNowMs() - scoreElapsedMs;
+      const elapsed = scoreNowMs() - scoreOriginMs;
+      if (elapsed >= duration) break;
+      for (const animation of [scoreCursorAnimation, scoreScrollAnimation]) {
+        if (animation && Math.abs(Number(animation.currentTime) - elapsed) > 16) animation.currentTime = elapsed;
+      }
+      if (!isMusicalOutro && !greetingSpoken && elapsed >= greetingSlot * scorePlaybackSlotDurationMs) {
         greetingSpoken = true;
-        sayDuringScorePrelude('Hello', token, true);
+        sayDuringScorePrelude(introGreeting, token, true);
       }
-
-      const events = scorePlaybackEventsBySlot.get(slot) ?? [];
-      for (const event of events) {
-        activateScoreEvent(event, token);
-        void playScoreEvent(event, token);
+      while (nextScoreSlot < scoreTotalSlots && nextScoreSlot * scorePlaybackSlotDurationMs <= elapsed + 120) {
+        const onset = nextScoreSlot * scorePlaybackSlotDurationMs;
+        for (const event of scorePlaybackEventsBySlot.get(nextScoreSlot) ?? []) {
+          const remaining = event.durationMs / scorePlaybackRate - Math.max(0, elapsed - onset);
+          if (context && remaining > 0) {
+            const start = Math.max(context.currentTime, (scoreOriginMs + onset) / 1000);
+            startVoice(context, event.frequency, remaining, 0.052, token, 'triangle', event.visualIds, start);
+          }
+        }
+        nextScoreSlot++;
       }
-
-      await waitMs(scorePlaybackSlotDurationMs);
-      if (!isCurrentSequence(token)) return false;
+      await waitMs(Math.min(40, duration - elapsed));
     }
-
+    if (!isCurrentSequence(token)) return false;
+    scoreOriginMs = null;
+    scoreAudioContext = null;
     stopScoreCursorAnimation();
-    clearScoreHighlights();
-    scoreCursorColumn = scoreTotalColumns;
+    scoreCursorAtEnd = true;
 
     if (isMusicalOutro) {
       scorePreludeRunning = false;
@@ -1702,7 +1737,7 @@
 
     scorePlaybackVisible = false;
     scorePreludeRunning = false;
-    scoreCursorColumn = 0;
+    scoreCursorAtEnd = false;
     stopTone();
     return true;
   }
@@ -1735,9 +1770,12 @@
     motion.placedNotes = [];
     motion.placementVisible = false;
 
+    await tick();
+    if (!isCurrentSequence(token)) return;
+
     if (startAt === 'slide-out') {
-      setIntroExampleNotes(lowIntroToneNotes);
-      setIntroExampleNotes(highIntroToneNotes, true);
+      setIntroScore(lowIntroMelody);
+      setIntroScore(highIntroMelody, true);
       mark('introduce-height', 'slide-out');
       await slideIntroNotesOut(token);
       if (!isCurrentSequence(token)) return;
@@ -1758,7 +1796,7 @@
 
     if (startAt !== 'high-notes') {
       mark('introduce-height', 'low-notes');
-      setIntroExampleNotes(lowIntroToneNotes);
+      setIntroScore(lowIntroMelody);
       motion.introEntering = lowIntroToneNotes;
       await tick();
       if (!isCurrentSequence(token)) return;
@@ -1768,15 +1806,15 @@
       await say('Lower notes belong lower down.', token);
       if (!isCurrentSequence(token)) return;
       promptStatus = 'Lower notes belong lower down.';
-      await playToneNoteSequence(lowIntroToneNotes, 'lower', token);
+      await playIntroMelody(lowIntroMelody, 'lower', token);
       if (!isCurrentSequence(token)) return;
       await waitMs(160);
       if (!isCurrentSequence(token)) return;
     }
 
     mark('introduce-height', 'high-notes');
-    if (startAt === 'high-notes') setIntroExampleNotes(lowIntroToneNotes);
-    setIntroExampleNotes(highIntroToneNotes, true);
+    if (startAt === 'high-notes') setIntroScore(lowIntroMelody);
+    setIntroScore(highIntroMelody, true);
     motion.introEntering = highIntroToneNotes;
     await tick();
     if (!isCurrentSequence(token)) return;
@@ -1786,7 +1824,7 @@
     await say('Higher sounds belong higher up.', token);
     if (!isCurrentSequence(token)) return;
     promptStatus = 'Higher sounds belong higher up.';
-    await playToneNoteSequence(highIntroToneNotes, 'upper', token);
+    await playIntroMelody(highIntroMelody, 'upper', token);
     if (!isCurrentSequence(token)) return;
 
     await waitMs(240);
@@ -1900,7 +1938,7 @@
 
     for (const item of sequence) {
       if (usesAvatarNoteSource) sourceNoteActive = true;
-      await playTone(item.frequency, 650, item.region, token);
+      await playTone(item.frequency, 650, item.region, token, intervalToneWaveform);
       if (usesAvatarNoteSource) sourceNoteActive = false;
       if (!isCurrentSequence(token)) return;
       await waitMs(150);
@@ -2144,9 +2182,9 @@
     cancelWait(true);
     stopTone();
     stopScoreCursorAnimation();
-    clearScoreHighlights();
     clearFlashRegion();
     cancelLessonAvatarSpeech();
+    audioContext?.removeEventListener('statechange', syncScoreAudioState);
     if (audioContext && audioContext.state !== 'closed') void audioContext.close();
   });
   $: audioOutput.setVolume(volume);
@@ -2181,7 +2219,7 @@
         on:pointermove={handleNotePointerMove}
         on:pointerup={handleNotePointerUp}
         on:pointercancel={handleNotePointerCancel}
-      ></button>
+      ><Lesson11NoteFace /></button>
     {/if}
 
     {#if comparisonQuestionVisible && currentComparisonPair}
@@ -2202,7 +2240,7 @@
             aria-label={`Choose note ${optionIndex + 1}`}
             disabled={comparisonAnswerLocked || !isPlaying}
             on:click={() => void handleComparisonAnswer(optionIndex)}
-          ></button>
+          ><Lesson11NoteFace /></button>
         {/each}
       </div>
       {/key}
@@ -2225,6 +2263,7 @@
       >
         <div
           class="pitch-grid-field"
+          class:clips-score={scorePlaybackVisible && scrollsScore}
           bind:clientWidth={pitchGridViewportWidth}
           bind:clientHeight={pitchGridViewportHeight}
         >
@@ -2252,7 +2291,11 @@
             {#if scorePlaybackVisible}
               <div
                 class="score-playback-layer"
-                style={`--score-width:${scoreWidthPx}px; --score-cursor-x:${scoreCursorColumn * scoreColumnWidthPx}px;`}
+                class:scrolling={scrollsScore}
+                class:at-end={scoreCursorAtEnd}
+                bind:this={scoreLayer}
+                style:--score-width={`${scoreWidthPx}px`}
+                style:--score-scroll-end={`${(visibleScoreColumns - scoreTotalColumns) * scoreColumnWidthPx}px`}
                 aria-hidden="true"
               >
                 {#each isMusicalOutro ? [] : scoreColumnGuides as guide}
@@ -2264,7 +2307,7 @@
 
                 {#each scoreNoteRenderItems as note}
                   <div
-                    class={`score-note-item ${activeScoreItemIds.has(note.id) ? 'is-active' : ''}`}
+                    class={`score-note-item`}
                     style={`top:${note.top};`}
                   >
                     {#if note.tailWidthPx > 0}
@@ -2276,7 +2319,7 @@
                     {#if note.shape === 'diamond'}
                       <svg
                         class="mlt-lesson-note-svg score-note-shape"
-                        use:lessonNoteAppearance={{ audioOutput, frequency: note.frequency, noteId: note.id, shape: 'diamond', cellWidth: scoreColumnWidthPx * 0.5 }}
+                        use:lessonNoteAppearance={{ audioOutput, fixedGlyph: true, frequency: note.frequency, noteId: note.id, shape: 'diamond', cellWidth: scoreColumnWidthPx * 0.5 }}
                         viewBox="0 0 100 100" preserveAspectRatio="none"
                         style:left={`${note.leftPx}px`}
                         style:width={`${note.widthPx}px`}
@@ -2287,12 +2330,12 @@
                     {:else}
                       <span
                         class={`mlt-lesson-note score-note-shape ${note.isCapsule ? 'mlt-lesson-note--capsule' : ''}`}
-                        use:lessonNoteAppearance={{ audioOutput, frequency: note.frequency, noteId: note.id, shape: note.shape, cellWidth: scoreColumnWidthPx }}
+                        use:lessonNoteAppearance={{ audioOutput, fixedGlyph: true, frequency: note.frequency, noteId: note.id, shape: note.shape, cellWidth: scoreColumnWidthPx }}
                         style:left={`${note.leftPx}px`}
                         style:width={`${note.widthPx}px`}
                         style:height={`${note.heightPx}px`}
                         style:color={note.color}
-                      ></span>
+                      ><Lesson11NoteFace mini={note.shape === 'oval'} roomy={note.shape === 'oval'} /></span>
                     {/if}
                   </div>
                 {/each}
@@ -2300,8 +2343,8 @@
                 {#each scoreStampRenderItems as stamp}
                   {#if stamp.kind === 'diamond'}
                     <svg
-                      class={`mlt-lesson-note-svg score-stamp-shape score-stamp-shape--diamond ${activeScoreItemIds.has(stamp.id) ? 'is-active' : ''}`}
-                      use:lessonNoteAppearance={{ cellWidth: stamp.widthPx, audioOutput, frequency: stamp.frequency, noteId: stamp.id, shape: stamp.kind }}
+                      class={`mlt-lesson-note-svg score-stamp-shape score-stamp-shape--diamond`}
+                      use:lessonNoteAppearance={{ cellWidth: stamp.widthPx, audioOutput, fixedGlyph: true, frequency: stamp.frequency, noteId: stamp.id, shape: stamp.kind }}
                       viewBox={scoreStampDiamondViewBox}
                       preserveAspectRatio="none"
                       style:left={`${stamp.centerX}px`}
@@ -2323,18 +2366,18 @@
                     </svg>
                   {:else}
                     <span
-                      class={`mlt-lesson-note score-stamp-shape score-stamp-shape--oval ${activeScoreItemIds.has(stamp.id) ? 'is-active' : ''}`}
-                      use:lessonNoteAppearance={{ cellWidth: stamp.widthPx, audioOutput, frequency: stamp.frequency, noteId: stamp.id, shape: stamp.kind }}
+                      class={`mlt-lesson-note score-stamp-shape score-stamp-shape--oval`}
+                      use:lessonNoteAppearance={{ cellWidth: stamp.widthPx, audioOutput, fixedGlyph: true, frequency: stamp.frequency, noteId: stamp.id, shape: stamp.kind }}
                       style:left={`${stamp.centerX}px`}
                       style:top={stamp.top}
                       style:width={`${stamp.widthPx}px`}
                       style:height={`${stamp.heightPx}px`}
                       style:color={stamp.color}
-                    ></span>
+                    ><Lesson11NoteFace mini roomy /></span>
                   {/if}
                 {/each}
 
-                <div class="score-playback-cursor"></div>
+                <div class="score-playback-cursor" bind:this={scoreCursor} class:at-end={scoreCursorAtEnd}></div>
               </div>
             {/if}
 
@@ -2360,12 +2403,14 @@
                   {#each introExampleNotes as note (note.id)}
                     <div
                       class={`mlt-lesson-note intro-example-note ${note.isActive ? 'is-active' : ''}`}
-                      use:lessonNoteAppearance={{ audioOutput, cellWidth: pitchGridCellWidth, frequency: getFrequencyForToneNote(note.toneNote) ?? undefined, active: note.isActive }}
+                      class:mlt-lesson-note--capsule={(note.columns ?? 0) > 2}
+                      style:width={note.columns ? `${note.columns / lowIntroColumns * 100}%` : undefined}
+                      use:lessonNoteAppearance={{ audioOutput, cellWidth: pitchGridCellWidth, shape: note.columns === 1 ? 'oval' : (note.columns ?? 0) > 2 ? 'capsule' : 'circle', frequency: getFrequencyForToneNote(note.toneNote) ?? undefined, active: note.isActive }}
                       use:lessonScreenSlide={{ direction: motion.introEntering.includes(note.toneNote) ? 'enter-left' : null, paused: !isPlaying, replayKey: motion.key }}
                       style:top={note.top}
                       style:left={note.left}
                       style:color={note.color}
-                    ></div>
+                    ><Lesson11NoteFace mini={note.columns === 1} roomy={note.columns === 1} /></div>
                   {/each}
                 </div>
               {/if}
@@ -2380,7 +2425,7 @@
                       style:top={`${rowCenter(note.rowIndex)}%`}
                       style:left={`${note.leftPercent}%`}
                       style:color={note.color}
-                    ></span>
+                    ><Lesson11NoteFace /></span>
                   {/each}
                 </div>
               {/if}
@@ -2391,7 +2436,7 @@
                 <span class="mlt-lesson-note placement-settled-note"
                   use:lessonNoteAppearance={{ audioOutput, cellWidth: pitchGridCellWidth, frequency: pitchRows[note.rowIndex]?.frequency }}
                   style:top={`${rowCenter(note.rowIndex)}%`} style:left={`${note.leftPercent}%`} style:color={note.color}
-                  aria-hidden="true"></span>
+                  aria-hidden="true"><Lesson11NoteFace /></span>
               {/each}
               {#if complete && !comparisonStarted}
                 {#each closingNotes as closingNote}
@@ -2401,7 +2446,7 @@
                     style:top={closingNote.top}
                     style:left={closingNote.left}
                     aria-hidden="true"
-                  ></div>
+                  ><Lesson11NoteFace /></div>
                 {/each}
               {:else if gridPitchNoteVisible && motion.placementVisible}
                 {#key taskIndex}
@@ -2421,7 +2466,7 @@
                   on:pointermove={handleNotePointerMove}
                   on:pointerup={handleNotePointerUp}
                   on:pointercancel={handleNotePointerCancel}
-                ></button>
+                ><Lesson11NoteFace /></button>
                 {/key}
               {/if}
               </div>
@@ -2441,7 +2486,7 @@
           style:left={`${note.landed ? note.endX : note.startX}px`}
           style:top={`${note.landed ? note.endY : note.startY}px`}
           style:color={note.color}
-        ></span>
+        ><Lesson11NoteFace /></span>
       {/each}
     </div>
   {/if}
@@ -2555,6 +2600,18 @@
     z-index: 1;
   }
 
+  .pitch-grid-field.clips-score {
+    overflow: clip;
+  }
+
+  .score-playback-layer.scrolling {
+    width: var(--score-width);
+  }
+
+  .score-playback-layer.scrolling.at-end {
+    transform: translateX(var(--score-scroll-end));
+  }
+
   .score-column-guide {
     position: absolute;
     top: 0;
@@ -2626,14 +2683,18 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    left: var(--score-cursor-x);
+    left: 0;
     width: 3px;
     border-radius: 999px;
     background: rgba(220, 31, 31, 0.92);
     box-shadow:
       0 0 0 1px rgba(255, 255, 255, 0.75),
       0 0 14px rgba(220, 31, 31, 0.42);
-    will-change: left;
+    will-change: transform;
+  }
+
+  .score-playback-cursor.at-end {
+    transform: translateX(var(--score-width));
   }
 
   .pitch-field-half {

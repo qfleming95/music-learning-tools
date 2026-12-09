@@ -60,6 +60,7 @@ export interface LegendRenderConfig {
   /** Color used for the emphasized solid reference line. */
   horizontalGridReferenceLineColor?: string;
   horizontalGridAccent?: HorizontalLinesConfig['horizontalGridAccent'];
+  horizontalGridTonicPitchClass?: number;
   /** Color used for ordinary solid horizontal lines. */
   horizontalGridDefaultLineColor?: string;
   /** Pixel width used for ordinary solid horizontal lines. */
@@ -484,6 +485,7 @@ export function drawLegendsToSeparateCanvases(
         horizontalGridReferencePitchClass: config.horizontalGridReferencePitchClass,
         horizontalGridReferenceLineColor: config.horizontalGridReferenceLineColor,
         horizontalGridAccent: config.horizontalGridAccent,
+        horizontalGridTonicPitchClass: config.horizontalGridTonicPitchClass,
         horizontalGridDefaultLineColor: config.horizontalGridDefaultLineColor,
         horizontalGridDefaultLineWidth: config.horizontalGridDefaultLineWidth,
         horizontalGridDashedLineWidth: config.horizontalGridDashedLineWidth,

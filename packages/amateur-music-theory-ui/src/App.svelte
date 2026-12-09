@@ -3,28 +3,13 @@
   import LessonCanvas from './LessonCanvas.svelte';
   import LessonPortal from './LessonPortal.svelte';
 
-  type Route = { type: 'portal' } | { type: 'lesson'; lessonCode: string };
+  import { parseLessonRoute, type LessonRoute } from './lessonRoute';
 
-  let route: Route = { type: 'portal' };
-
-  function parseHash(hash: string): Route {
-    const normalized = hash.replace(/^#/, '');
-
-    if (!normalized || normalized === '/' || normalized === '/portal' || normalized === 'portal') {
-      return { type: 'portal' };
-    }
-
-    const lessonMatch = normalized.match(/^\/?lesson\/([^/]+)$/);
-    if (lessonMatch) {
-      return { type: 'lesson', lessonCode: decodeURIComponent(lessonMatch[1]) };
-    }
-
-    return { type: 'portal' };
-  }
+  let route: LessonRoute = { type: 'portal' };
 
   onMount(() => {
     const syncRoute = () => {
-      route = parseHash(window.location.hash);
+      route = parseLessonRoute(window.location.hash);
       requestAnimationFrame(() => {
         window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
       });
@@ -40,7 +25,7 @@
 </script>
 
 {#if route.type === 'lesson'}
-  <LessonCanvas lessonCode={route.lessonCode} />
+  <LessonCanvas lessonCode={route.lessonCode} entrySectionId={route.sectionId} />
 {:else}
   <LessonPortal />
 {/if}

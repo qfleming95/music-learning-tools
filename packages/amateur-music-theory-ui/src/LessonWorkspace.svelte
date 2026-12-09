@@ -8,9 +8,10 @@
   import { lessonInspectorKey, type LessonInspector } from './lessonInspector.svelte';
   import type { LessonSection } from './lessons';
 
-  let { children, sections, currentStep, isPlaying, onSelectSection, onRestart, onTogglePlayback }: {
+  let { children, sections, firstStep, currentStep, isPlaying, onSelectSection, onRestart, onTogglePlayback }: {
     children: Snippet;
     sections: LessonSection[];
+    firstStep: number;
     currentStep: number;
     isPlaying: boolean;
     onSelectSection: (step: number) => void;
@@ -107,8 +108,8 @@
           expanded = {};
           onSelectSection(Number(event.currentTarget.value));
         }}>
-          {#each sections as section}
-            <option value={Number(section.code.split('.').at(-1))}>{section.code} - {section.label}</option>
+          {#each sections as section, index}
+            <option value={firstStep + index}>{section.code} - {section.label}</option>
           {/each}
         </select>
       </div>

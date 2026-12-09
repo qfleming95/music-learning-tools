@@ -4,15 +4,15 @@
 
   import OutlineRow from './OutlineRow.svelte';
   import { topLevelOutline } from './outline';
-  import { lessonProgress, lessonProgressKey } from './lessonProgress';
+  import { lessonProgress, lessonProgressKey, type LessonProgressByCode } from './lessonProgress';
 
-  let completedLessonCodes = $state<string[]>([]);
+  let progressByCode = $state<LessonProgressByCode>({});
 
   onMount(() => {
-    completedLessonCodes = lessonProgress.read();
+    progressByCode = lessonProgress.read();
     const syncProgress = (event: StorageEvent) => {
       if (event.key === lessonProgressKey || event.key === null) {
-        completedLessonCodes = lessonProgress.read();
+        progressByCode = lessonProgress.read();
       }
     };
     window.addEventListener('storage', syncProgress);
@@ -20,9 +20,9 @@
   });
 
   function clearProgress(): void {
-    if (!window.confirm('Are you sure? This will erase your completed lesson progress.')) return;
+    if (!window.confirm('Are you sure? This will erase your lesson completions and last attempted dates.')) return;
     lessonProgress.clear();
-    completedLessonCodes = [];
+    progressByCode = {};
   }
 
   const hubHref = '../';
@@ -49,7 +49,7 @@
   <section class="planner-shell" aria-label="Course outline">
     <div class="planner-outline-list">
       {#each topLevelOutline as row (row.id)}
-        <OutlineRow row={row} {completedLessonCodes} />
+        <OutlineRow row={row} {progressByCode} />
       {/each}
     </div>
   </section>
@@ -58,8 +58,7 @@
 
 <style>
   .portal-app {
-    width: fit-content;
-    max-width: min(900px, 100%);
+    width: min(900px, 100%);
     grid-template-columns: minmax(0, 1fr);
   }
 

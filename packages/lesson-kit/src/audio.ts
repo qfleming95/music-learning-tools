@@ -18,20 +18,48 @@ export function getLessonEnvelopeLevel(envelope: LessonNoteEnvelope, time: numbe
   return 1;
 }
 
+export function matchesLessonNote(envelope: LessonNoteEnvelope, frequency?: number | null, noteId?: string): boolean {
+  return noteId !== undefined
+    ? Boolean(envelope.noteIds?.includes(noteId))
+    : frequency === null || (frequency !== undefined && Math.abs(envelope.frequency - frequency) < 0.1);
+}
+
 /** One live volume control per scene, after the individual note envelopes. */
 export function createLessonAudioOutput() {
   let output: GainNode | null = null;
   const envelopes = new Map<GainNode, { context: AudioContext; envelope: LessonNoteEnvelope }>();
-  const listeners = new Set<() => void>();
+  type Listener = () => void;
+  type Matches = (envelope: LessonNoteEnvelope) => boolean;
+  const listeners = new Map<Listener, Matches>();
+  const active = new Set<Listener>();
   let frame: number | null = null;
-  function notify(): void { listeners.forEach(listener => listener()); }
+
+  function refresh(listener: Listener, matches: Matches): void {
+    for (const { envelope } of envelopes.values()) {
+      if (matches(envelope)) {
+        active.add(listener);
+        return;
+      }
+    }
+    if (active.delete(listener)) listener(); // Clear the last visible fill.
+  }
+
+  function refreshListeners(): void {
+    listeners.forEach((matches, listener) => refresh(listener, matches));
+    if (active.size && frame === null) frame = requestAnimationFrame(tick);
+  }
+
   function tick(): void {
-    frame = null;
+    let expired = false;
     envelopes.forEach(({ context, envelope }, voice) => {
-      if (envelope.end !== undefined && context.currentTime >= envelope.end) envelopes.delete(voice);
+      if (envelope.end !== undefined && context.currentTime >= envelope.end) {
+        envelopes.delete(voice);
+        expired = true;
+      }
     });
-    notify();
-    if (envelopes.size && listeners.size) frame = requestAnimationFrame(tick);
+    if (expired) refreshListeners();
+    active.forEach(listener => listener());
+    frame = active.size ? requestAnimationFrame(tick) : null;
   }
   function setVolume(percent: number): void {
     if (output) output.gain.value = Number.isFinite(percent) ? Math.max(0, Math.min(1, percent / 100)) : 0;
@@ -42,25 +70,35 @@ export function createLessonAudioOutput() {
       if (frequency === undefined && noteId === undefined) return 0;
       let level = 0;
       envelopes.forEach(({ context, envelope }) => {
-        const matches = noteId !== undefined
-          ? envelope.noteIds?.includes(noteId)
-          : frequency === null || (frequency !== undefined && Math.abs(envelope.frequency - frequency) < 0.1);
-        if (matches) level = Math.max(level, getLessonEnvelopeLevel(envelope, context.currentTime));
+        if (matchesLessonNote(envelope, frequency, noteId)) level = Math.max(level, getLessonEnvelopeLevel(envelope, context.currentTime));
       });
       return level;
     },
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      if (envelopes.size && frame === null) frame = requestAnimationFrame(tick);
+    subscribe(listener: Listener, matches: Matches = () => true): () => void {
+      listeners.set(listener, matches);
+      refresh(listener, matches);
+      if (active.size && frame === null) frame = requestAnimationFrame(tick);
       return () => {
         listeners.delete(listener);
-        if (!listeners.size && frame !== null) { cancelAnimationFrame(frame); frame = null; }
+        active.delete(listener);
+        if (!active.size && frame !== null) { cancelAnimationFrame(frame); frame = null; }
       };
     },
-    forget(voice: GainNode): void { envelopes.delete(voice); notify(); },
+    forget(voice: GainNode): void {
+      const removed = envelopes.get(voice);
+      envelopes.delete(voice);
+      refreshListeners();
+      // Remaining overlapping voices can change the level immediately.
+      if (removed) active.forEach(listener => {
+        if (listeners.get(listener)?.(removed.envelope)) listener();
+      });
+    },
     retune(voice: GainNode, frequency: number): void {
       const tracked = envelopes.get(voice);
-      if (tracked) tracked.envelope.frequency = frequency;
+      if (tracked && tracked.envelope.frequency !== frequency) {
+        tracked.envelope.frequency = frequency;
+        refreshListeners();
+      }
     },
     release(voice: GainNode, seconds: number): void {
       const tracked = envelopes.get(voice);
@@ -78,7 +116,7 @@ export function createLessonAudioOutput() {
       voice.connect(output);
       if (envelope) {
         envelopes.set(voice, { context, envelope });
-        if (listeners.size && frame === null) frame = requestAnimationFrame(tick);
+        refreshListeners();
       }
     },
   };

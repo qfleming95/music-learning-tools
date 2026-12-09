@@ -38,7 +38,11 @@
   .white:last-of-type { border-right: 0; }
   .black { position: absolute; top: 0; height: 62%; transform: translateX(-50%); background: #272c33; border-radius: 0 0 .2rem .2rem; box-shadow: 0 2px 2px #0005; color: #fffdf7; }
   .black .key-label { font-size: .85em; }
-  .key.active { background: #72b8f3; box-shadow: inset 0 0 12px #2673c8; color: #172d40; }
+  .key.active {
+    background: var(--piano-active-key-color, #72b8f3);
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--piano-active-key-color, #3989dc) 75%, black);
+    color: #172d40;
+  }
   .key-label { position: absolute; bottom: .35rem; inset-inline: 0; display: grid; justify-items: center; gap: .15rem; font-size: inherit;
     font-family: var(--typography-notation-label-font-family, 'Atkinson Hyperlegible Next', system-ui, sans-serif);
     font-weight: var(--typography-notation-label-font-weight, 700); line-height: 1; white-space: nowrap; }

@@ -1,8 +1,11 @@
+import { repeatedQuestionPrompt } from './repeatedQuestionPrompt';
 import type { LessonCue } from './lessonInspector.svelte';
 
 export const diatonicMidi = [60, 62, 64, 65, 67, 69, 71, 72] as const;
 export const fDiatonicMidi = [65, 67, 69, 70, 72, 74, 76, 77] as const;
 export const diatonicPattern = [2, 2, 1, 2, 2, 2, 1] as const;
+export const scalePatternIntro = 'The interval pattern for this diatonic scale is';
+export const scalePatternCount = diatonicPattern.map(distance => distance === 2 ? 'plus two' : 'plus one');
 export const majorSecondPairs = [0, 1, 3, 4, 5] as const;
 export const minorSecondPairs = [2, 6] as const;
 const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'];
@@ -15,7 +18,7 @@ export type ScaleState = {
 type Action = { id: string; title: string; detail: string };
 export type ScaleStep = Action & (
   | { kind: 'setup'; notes: ScaleNote[]; slideIn?: boolean }
-  | { kind: 'say'; text: string; stackBubble?: boolean }
+  | { kind: 'say'; text: string; stackBubble?: boolean; countPattern?: boolean }
   | { kind: 'bracket'; indices: readonly [number, number] | null }
   | { kind: 'pattern' }
   | { kind: 'expand-upper' }
@@ -45,9 +48,9 @@ export function scaleColumn(index: number, columns: number): number {
   return Math.floor((columns - 14) / 2) + index * 2;
 }
 
-export function isScalePlacementCorrect(index: number, midi: number, centerColumn: number, columns: number, pitches: readonly number[] = diatonicMidi): boolean {
+export function isScalePlacementCorrect(index: number, midi: number, centerColumn: number, columns: number, pitches: readonly number[] = diatonicMidi, requireColumn = true): boolean {
   return Number.isInteger(index) && index >= 1 && index <= 7
-    && midi === pitches[index] && centerColumn === scaleColumn(index, columns);
+    && midi === pitches[index] && (!requireColumn || centerColumn === scaleColumn(index, columns));
 }
 
 export function evaluateScalePair(first: number, second: number, distance: 1 | 2, found: readonly number[]):
@@ -74,7 +77,7 @@ function cue(id: string, title: string, steps: readonly ScaleStep[]): ScaleCue {
     completion: input ? 'Accept input immediately; continue after correct answers.' : 'Finish narration and playback.',
     timing: {} };
 }
-function say(text: string, stackBubble = false): ScaleStep { return { id: 'say', kind: 'say', text, stackBubble, title: `“${text}”`, detail: 'Grammy explains the visible example.' }; }
+function say(text: string, stackBubble = false): Extract<ScaleStep, { kind: 'say' }> { return { id: 'say', kind: 'say', text, stackBubble, title: `“${text}”`, detail: 'Grammy explains the visible example.' }; }
 function setup(notes = createScaleNotes(), slideIn = false): ScaleStep {
   return { id: 'setup', kind: 'setup', notes, slideIn, title: 'Show the notes',
     detail: slideIn ? 'Slide the scale notes on from the left in their exact pitch colours.' : 'Use standardized notes in their exact pitch colours.' };
@@ -109,7 +112,9 @@ function buildingCues(tonic: 'C' | 'F'): ScaleCue[] {
     cue('start', `Build from ${tonic}`, [...start, setup(createScaleNotes(1, 0, tonic)),
       say(tonic === 'F' ? 'Using the interval pattern, create a Diatonic Scale starting on F.' : 'Let’s build a diatonic scale from C.'), play([0])]),
     ...diatonicPattern.map((distance, index) => {
-      const text = `Place a note a ${distance === 2 ? 'major' : 'minor'} second above ${names[index]}${tonic === 'C' ? '4' : ''}.`;
+      const interval = `${distance === 2 ? 'major' : 'minor'} second`;
+      const reference = `${names[index]}${tonic === 'C' ? '4' : ''}`;
+      const text = repeatedQuestionPrompt(index, `Place a note a ${interval} above ${reference}.`, `A ${interval} above ${reference}.`);
       return cue(`note-${index + 1}`, text, [{ id: 'question', kind: 'place', index: index + 1, text, title: text,
         detail: 'The next column is highlighted without revealing the answer pitch. Accept input immediately.' }, ...feedback]);
     }),
@@ -144,7 +149,7 @@ export const scalePlans: Record<string, ScalePlan> = {
     cue('replay', 'Hear both minor 2nds', [...minorSecondPairs.map((pair, index) => ({ ...play([pair, pair + 1]), id: `listen-${index + 1}` })), finish('Good job!')]),
   ] },
   'scale-pattern': { initial: initial(8, [0, 1, 2, 3, 4, 5, 6]), lowMidi: 60, hideOctaveLabels: true, cues: [
-    cue('pattern', 'The interval pattern', [pattern, say('The interval pattern for this diatonic scale is plus two, plus two, plus one, plus two, plus two, plus two, plus one.')]),
+    cue('pattern', 'The interval pattern', [pattern, { ...say(`${scalePatternIntro} ${scalePatternCount.join(', ')}.`), countPattern: true }]),
     cue('listen', 'Hear the pattern', [play([0, 1, 2, 3, 4, 5, 6, 7], true), finish()]),
   ] },
   'build-scale': { initial: initial(0, [], true), lowMidi: 60, hideOctaveLabels: true, cues: buildingCues('C') },

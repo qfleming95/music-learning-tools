@@ -1,4 +1,4 @@
-# Lesson 1.3 — Intervals Part One (2nds)
+# Lessons 1.4 and 1.5 — Intervals: Minor 2nds and Major 2nds
 
 Implemented curriculum, incorporating the user's teaching choices. Use only
 “pitches” for distance. Answers may occupy any musical column. Mixed practice
@@ -8,20 +8,39 @@ includes unison and accepts either direction for seconds.
 
 | Section | Name | Teaching and interaction |
 | --- | --- | --- |
-| 1.3.1 | What Is an Interval? | “The distance between two pitches is called an interval.” Keep the successive C4/E4 pair on the left while adding a simultaneous pair on the right. Replay all four notes in grid order before “Let's learn the names of the smallest intervals.” |
-| 1.3.2 | Unison | “Two pitches that are the same are in unison.” Hear G4 with G4 successively and together. Highlight distance 0. |
-| 1.3.3 | Minor 2nds | “If a note moves one pitch away, we call it a minor second.” Keep both notes in the same column: first E4/F4, then move F4 down to D♯4 while E4 stays fixed. Sound both pairs together. Introduce distance 1. |
-| 1.3.4 | Minor 2nds Above | Place a note above E4, B4, then C4 to create a minor 2nd. |
-| 1.3.5 | Minor 2nds Below | Place a note below F4, C5, then D♭4 to create a minor 2nd. |
-| 1.3.6 | Major 2nds | “If a note moves two pitches away, we call it a major second.” Demonstrate C4 → D4 and D4 → C4. Introduce distance 2. |
-| 1.3.7 | Major 2nds Above | Place a note above C4, E4, then G4 to create a major 2nd. |
-| 1.3.8 | Major 2nds Below | Place a note below D4, F♯4, then A4 to create a major 2nd. |
-| 1.3.9 | Create an Interval | Grammy opens with “Let's practice!” Then six questions: unison from G4, minor 2nd from C4, major 2nd from E4, unison from F♯4, minor 2nd from F4, major 2nd from G4. Seconds accept either direction. |
+| 1.4.1 | What Is an Interval? | “The distance between two pitches is called an interval.” Keep the successive C4/E4 pair on the left while adding a simultaneous pair on the right. Replay all four notes in grid order before “Let's learn the names of the smallest intervals.” |
+| 1.4.2 | Unison | “Two pitches that are the same are in unison.” Hear G4 with G4 successively and together. Highlight distance 0. |
+| 1.4.3 | Minor 2nds | “If a note moves one pitch away, we call it a minor second.” Keep both notes in the same column: first E4/F4, then move F4 down to D♯4 while E4 stays fixed. Sound both pairs together. Introduce distance 1. |
+| 1.4.4 | Minor 2nds Above | Place a note above E4, B4, then C4 to create a minor 2nd. |
+| 1.4.5 | Minor 2nds Below | Place a note below F4, C5, then D♭4 to create a minor 2nd. |
+| 1.5.1 | Major 2nds | Open with a review. Slide in E4 and F4, show their distance with a bracket, and demonstrate the one-pitch move from E4 to F4. Then demonstrate a major 2nd above E4 to F♯4 and below E4 to D4. Introduce distance 2. |
+| 1.5.2 | Major 2nds Above | Place a note above E4, C4, then G4 to create a major 2nd. |
+| 1.5.3 | Major 2nds Below | Place a note below E4, F♯4, then A4 to create a major 2nd. |
+| 1.6.1 | Create an Interval | On the **Practice: Unisons, Minor 2nds, Major 2nds** game card, practice intervals above, intervals below, and then pitch and time placement together. |
+
+## Seconds practice game
+
+The 1.6 game shows the phase, question number out of eleven, five hearts, and
+running score above the pitch grid. An incorrect placement breaks one heart
+and reopens the same question. At zero hearts, the run ends and the learner
+can start over. Finishing all eleven questions shows the final score.
+
+1. **Above.** Play a unison, minor second above, and major second above E4 in any musical column.
+2. **Below.** Play a unison from F♯4, minor second below F4, and major second below G4 in any musical column.
+3. **Pitch and time.** Place a unison, minor second, and major second before the reference, accepting either pitch direction for the seconds. Then place a minor second directly above E4 and a major second directly below E4, in the same musical column.
+
+Each attempt starts timing when placement opens, including after a retry.
+Paused time is excluded. A correct answer scores 1,000 points through
+300 ms, then drops linearly to 500 points at 2 seconds. Correct answers after
+2 seconds still earn 500 points. Scores round to the nearest whole point.
 
 ## Segments and Sub-Segments
 
 Concept Sections separate their teaching examples into lettered Segments.
-In 1.3.1, Segment a introduces the definition, b demonstrates pitches at
+In 1.4.1.c, the simultaneous pair slides in from the left while the earlier
+pair stays in place. Grammy’s explanation follows the entrance.
+
+In 1.4.1, Segment a introduces the definition, b demonstrates pitches at
 different times, c demonstrates pitches at the same time, and d continues.
 In a.2, a bracket to the left of C4 and E4 spans their pitch centers, showing
 the distance with the same styling as the octave bracket. Each arm extends
@@ -33,15 +52,15 @@ explanation has been removed. In d.1, both pairs play in one pass before
 Grammy says “Let's learn the names of the smallest intervals.”
 Sub-Segments expose the example setup, explanation, sound, note movement,
 and chart reveal where applicable.
-In 1.3.3.c, both notes slide off the screen to the right using the shared
+In 1.4.3.c, both notes slide off the screen to the right using the shared
 screen-slide animation. Wait for both to leave before continuing to the next
 Section without closing narration. Pause freezes the exit; seeking or
 restarting cancels it. Reduced-motion preferences skip the animation.
 
 Each directional practice Section has three question Segments a–c, then a
-completion Segment d. Mixed practice opens with “Let's practice!” in a.1,
-followed by six questions b–g and completion h.
-At the first question of 1.3.4, an upper bubble says “Now you try.” above the
+completion Segment d. The game has a narration segment at the start of each
+phase, followed by its questions and their retry and correct-answer actions.
+At the first question of 1.4.4, an upper bubble says “Now you try.” above the
 placement prompt. Grammy speaks that introduction before “Place a note above
 E4 to create a minor second interval.” Input is available immediately. The
 upper bubble stays through retries of that question, then clears for the next
@@ -57,9 +76,9 @@ Retry is conditional. Questions accept input during narration. Submitting
 interrupts unfinished question speech. Grammy rests in his thinking pose
 once the current question narration finishes, until an answer is submitted.
 The completion Segment replays the answered pairs before advancing.
-At the end of 1.3.4.d, after replay and “Good job!”, the remaining notes slide
+At the end of 1.4.4.d, after replay and “Good job!”, the remaining notes slide
 off the screen to the right before advancing, using the same pause-aware exit
-as 1.3.3.c.
+as 1.4.3.c.
 
 ## Pitch Grid and Input
 
@@ -67,7 +86,7 @@ Show the complete chromatic A3–A5 viewport, with every intervening pitch
 visible. One neighboring pitch is a distance of one; two are a distance of
 two. Keep the canonical full pitch data intact and select the visible range
 through the shared PitchGrid viewport.
-Hide vertical column lines throughout Lesson 1.3; snapping still uses the
+Hide vertical column lines throughout Lesson 1.4; snapping still uses the
 same underlying column positions.
 Interval demonstrations animate from each note's previous rendered position,
 including the small horizontal separation used for coincident notes. Both
@@ -116,16 +135,16 @@ The native UI table follows the supplied reference. **Distance** and
 **2nd** category beside the specific **minor 2nd** / **major 2nd** names.
 Unison spans the interval-name area.
 
-- Hide the complete chart throughout 1.3.1 and the first three actions of
-  1.3.2.a. At **1.3.2.a.4**, slide the chart in from the screen's left edge,
+- Hide the complete chart throughout 1.4.1 and the first three actions of
+  1.4.2.a. At **1.4.2.a.4**, slide the chart in from the screen's left edge,
   showing the headers and the 0 / unison row. The entrance lasts 650 ms.
-- In 1.3.3, insert 1 / 2nd / minor 2nd immediately beneath the headers,
+- In 1.4.3, insert 1 / 2nd / minor 2nd immediately beneath the headers,
   sliding it into view and pushing unison downward.
-- In 1.3.6, insert 2 / major 2nd above minor 2nd. The 2nd category spans both rows.
+- In 1.5.1.c.4, insert 2 / major 2nd above minor 2nd as the upper note moves from E4 to F♯4. The 2nd category spans both rows.
 - Keep introduced rows visible throughout subsequent practice.
 - Final order: 2 / major 2nd, 1 / minor 2nd, 0 / unison.
 
-This is the start of one cumulative interval table. Lessons 3.1–3.3 retain
+This is the start of one cumulative interval table. Lessons 3.1, 3.3, and 3.4 retain
 these rows and add their newly introduced intervals until all thirteen rows
 from unison through octave are present. The interval-name layout keeps merged
 major/minor family labels and the supplied descending distance order. See
@@ -141,7 +160,7 @@ Reduced-motion preferences disable those animations.
 Every Segment and Sub-Segment is seekable. Seeking cancels old speech,
 voices, waits, and pointer interactions. Checkpoints reconstruct examples,
 chart visibility, chart rows, and prior sample answers without playing skipped content.
-Seeking to 1.3.2.a.4 repeats its entrance; seeking beyond it restores the
+Seeking to 1.4.2.a.4 repeats its entrance; seeking beyond it restores the
 visible chart without replaying the entrance. Seeking backward before its
 introduction hides it again.
 Selecting retry or correct actions reconstructs the relevant question and
@@ -152,4 +171,4 @@ different-column examples, direction and distance checks, mixed practice,
 accidentals and octaves, chart markup at each stage, and seek restoration.
 The shared note-style regression also checks these scenes. Browser speech
 and animation should be inspected in the user's already-running Hub at
-`/amateur-music-theory/#/lesson/1.3`, at desktop and narrow phone widths.
+`/amateur-music-theory/#/lesson/1.4`, at desktop and narrow phone widths.

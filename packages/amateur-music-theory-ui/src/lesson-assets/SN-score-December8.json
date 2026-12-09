@@ -1,0 +1,1573 @@
+{
+  "type": "student-notation-score",
+  "version": 2,
+  "exportedAt": "2026-12-08T21:54:35.310Z",
+  "data": {
+    "placedNotes": [
+      {
+        "row": 51,
+        "startColumnIndex": 2,
+        "endColumnIndex": 5,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766009378-i16jso4lz",
+        "globalRow": 51
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 2,
+        "endColumnIndex": 5,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766043078-oci0p5od3",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 2,
+        "endColumnIndex": 5,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766043587-bxwl2hxnl",
+        "globalRow": 58
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 6,
+        "endColumnIndex": 8,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766044118-4lxm8bzma",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 6,
+        "endColumnIndex": 8,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766044627-yzmaeuju8",
+        "globalRow": 58
+      },
+      {
+        "row": 51,
+        "startColumnIndex": 6,
+        "endColumnIndex": 8,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766045447-hz93bww4o",
+        "globalRow": 51
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 12,
+        "endColumnIndex": 13,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766046799-xsdm0s0r0",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 12,
+        "endColumnIndex": 13,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766047347-2esded3ke",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 12,
+        "endColumnIndex": 13,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766047827-3lnw2vs84",
+        "globalRow": 54
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 15,
+        "endColumnIndex": 16,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766048518-ulne3ux8m",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 15,
+        "endColumnIndex": 16,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766048977-0o4txd6f8",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 15,
+        "endColumnIndex": 16,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766049487-72l0fty4r",
+        "globalRow": 54
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 9,
+        "endColumnIndex": 9,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766050839-fjvywx9ez",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 9,
+        "endColumnIndex": 9,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766051307-k1ius9em1",
+        "globalRow": 58
+      },
+      {
+        "row": 51,
+        "startColumnIndex": 9,
+        "endColumnIndex": 9,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766052039-6g42iksea",
+        "globalRow": 51
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 11,
+        "endColumnIndex": 11,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766054439-u0uhj24bd",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 11,
+        "endColumnIndex": 11,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766055027-9hhudo7d7",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 11,
+        "endColumnIndex": 11,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766055547-t0booeds8",
+        "globalRow": 54
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 14,
+        "endColumnIndex": 14,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766056297-j18ep8ghb",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 14,
+        "endColumnIndex": 14,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766056767-vjzj2dafg",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 14,
+        "endColumnIndex": 14,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766057286-7zmzj1u9q",
+        "globalRow": 54
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 17,
+        "endColumnIndex": 17,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766057807-1b7sij7m3",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 17,
+        "endColumnIndex": 17,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766058327-7pxdy932h",
+        "globalRow": 58
+      },
+      {
+        "row": 61,
+        "startColumnIndex": 18,
+        "endColumnIndex": 21,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766069187-mspnmh8hh",
+        "globalRow": 61
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 18,
+        "endColumnIndex": 21,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766069726-whbqil75d",
+        "globalRow": 54
+      },
+      {
+        "row": 49,
+        "startColumnIndex": 18,
+        "endColumnIndex": 21,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766070267-kerpytbs8",
+        "globalRow": 49
+      },
+      {
+        "row": 61,
+        "startColumnIndex": 22,
+        "endColumnIndex": 24,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766071006-9oewqjlrd",
+        "globalRow": 61
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 22,
+        "endColumnIndex": 24,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766071576-h34bf2ffd",
+        "globalRow": 54
+      },
+      {
+        "row": 49,
+        "startColumnIndex": 22,
+        "endColumnIndex": 24,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766074156-ygo650y9f",
+        "globalRow": 49
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 28,
+        "endColumnIndex": 29,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766074876-4tni40l72",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 28,
+        "endColumnIndex": 29,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766075376-ayjd6v2n1",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 28,
+        "endColumnIndex": 29,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766076216-a1zyh422s",
+        "globalRow": 53
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 31,
+        "endColumnIndex": 32,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766077006-4hpoxec5h",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 31,
+        "endColumnIndex": 32,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766077646-fron4mf15",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 31,
+        "endColumnIndex": 32,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766078287-l0y63gqzy",
+        "globalRow": 53
+      },
+      {
+        "row": 61,
+        "startColumnIndex": 25,
+        "endColumnIndex": 25,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766079806-ch98i0r3h",
+        "globalRow": 61
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 25,
+        "endColumnIndex": 25,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766080268-zltatvduz",
+        "globalRow": 54
+      },
+      {
+        "row": 49,
+        "startColumnIndex": 25,
+        "endColumnIndex": 25,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766080847-mmeyaznb8",
+        "globalRow": 49
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 27,
+        "endColumnIndex": 27,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766082736-svg89xfrh",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 27,
+        "endColumnIndex": 27,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766083256-5cyx4x913",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 27,
+        "endColumnIndex": 27,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766083846-zlc8wxf0c",
+        "globalRow": 53
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 30,
+        "endColumnIndex": 30,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766084556-igkpgk1is",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 30,
+        "endColumnIndex": 30,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766085028-uc46trm3n",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 30,
+        "endColumnIndex": 30,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766085616-heez3dx9l",
+        "globalRow": 53
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 33,
+        "endColumnIndex": 33,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766086148-e6koa20pa",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 33,
+        "endColumnIndex": 33,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766086936-6vuaaw23i",
+        "globalRow": 58
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 34,
+        "endColumnIndex": 37,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766094557-4ovohoeeb",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 34,
+        "endColumnIndex": 37,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766095386-1m84gxkvv",
+        "globalRow": 58
+      },
+      {
+        "row": 51,
+        "startColumnIndex": 34,
+        "endColumnIndex": 37,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766095896-3498nk2ev",
+        "globalRow": 51
+      },
+      {
+        "row": 46,
+        "startColumnIndex": 34,
+        "endColumnIndex": 37,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766096645-8p2yhm5yk",
+        "globalRow": 46
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 38,
+        "endColumnIndex": 40,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766097345-trf6rj9gj",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 38,
+        "endColumnIndex": 40,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766097865-b95rvdhgg",
+        "globalRow": 58
+      },
+      {
+        "row": 51,
+        "startColumnIndex": 38,
+        "endColumnIndex": 40,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766098376-6dfht38y9",
+        "globalRow": 51
+      },
+      {
+        "row": 46,
+        "startColumnIndex": 38,
+        "endColumnIndex": 40,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766098945-1wwta1n3x",
+        "globalRow": 46
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 44,
+        "endColumnIndex": 45,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766099656-myy9m9fbj",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 44,
+        "endColumnIndex": 45,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766100115-twmc71gmk",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 44,
+        "endColumnIndex": 45,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766100696-ddxz0rs7k",
+        "globalRow": 54
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 47,
+        "endColumnIndex": 48,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766101395-g4dp3lna5",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 47,
+        "endColumnIndex": 48,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766101926-eqtq506nk",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 47,
+        "endColumnIndex": 48,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766102475-o2v3wet0u",
+        "globalRow": 54
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 41,
+        "endColumnIndex": 41,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766103916-c2pyvhuld",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 41,
+        "endColumnIndex": 41,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766104475-j2bhfv8ej",
+        "globalRow": 58
+      },
+      {
+        "row": 51,
+        "startColumnIndex": 41,
+        "endColumnIndex": 41,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766104995-ahrxs5ldk",
+        "globalRow": 51
+      },
+      {
+        "row": 46,
+        "startColumnIndex": 41,
+        "endColumnIndex": 41,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766105526-wmevhowa2",
+        "globalRow": 46
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 43,
+        "endColumnIndex": 43,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766107297-u0uskw89x",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 43,
+        "endColumnIndex": 43,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766107885-b9pq3dx58",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 43,
+        "endColumnIndex": 43,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766108405-sny1qxv6d",
+        "globalRow": 54
+      },
+      {
+        "row": 66,
+        "startColumnIndex": 46,
+        "endColumnIndex": 46,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766109137-qh46hkil6",
+        "globalRow": 66
+      },
+      {
+        "row": 59,
+        "startColumnIndex": 46,
+        "endColumnIndex": 46,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766109595-tie8lcdg6",
+        "globalRow": 59
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 46,
+        "endColumnIndex": 46,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766110105-ibh5p3j9s",
+        "globalRow": 54
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 49,
+        "endColumnIndex": 49,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766110645-eseucn8xr",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 49,
+        "endColumnIndex": 49,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766111257-i75orh1ta",
+        "globalRow": 58
+      },
+      {
+        "row": 61,
+        "startColumnIndex": 50,
+        "endColumnIndex": 52,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766118725-jrvs4gsck",
+        "globalRow": 61
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 50,
+        "endColumnIndex": 52,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766119245-k824sv09z",
+        "globalRow": 54
+      },
+      {
+        "row": 49,
+        "startColumnIndex": 50,
+        "endColumnIndex": 52,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766119805-5ouyjnsvi",
+        "globalRow": 49
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 56,
+        "endColumnIndex": 58,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766120538-p8icc95jn",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 56,
+        "endColumnIndex": 58,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766121138-0wskeqmdp",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 56,
+        "endColumnIndex": 58,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766121780-iu3l4usur",
+        "globalRow": 53
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 59,
+        "endColumnIndex": 60,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766122465-4l6ud9nzk",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 59,
+        "endColumnIndex": 60,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766122978-wycg59he0",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 59,
+        "endColumnIndex": 60,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766123525-fk49tl9tr",
+        "globalRow": 53
+      },
+      {
+        "row": 61,
+        "startColumnIndex": 53,
+        "endColumnIndex": 53,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766127125-zqbsbhrbj",
+        "globalRow": 61
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 53,
+        "endColumnIndex": 53,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766127675-xf3n1ns2f",
+        "globalRow": 54
+      },
+      {
+        "row": 49,
+        "startColumnIndex": 53,
+        "endColumnIndex": 53,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766128305-q1smu9cxi",
+        "globalRow": 49
+      },
+      {
+        "row": 61,
+        "startColumnIndex": 54,
+        "endColumnIndex": 54,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766129045-45thzzc4n",
+        "globalRow": 61
+      },
+      {
+        "row": 54,
+        "startColumnIndex": 54,
+        "endColumnIndex": 54,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766129605-78nqiasic",
+        "globalRow": 54
+      },
+      {
+        "row": 49,
+        "startColumnIndex": 54,
+        "endColumnIndex": 54,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766130135-3gatdv9pk",
+        "globalRow": 49
+      },
+      {
+        "row": 63,
+        "startColumnIndex": 55,
+        "endColumnIndex": 55,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766130855-fhiai5oes",
+        "globalRow": 63
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 55,
+        "endColumnIndex": 55,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766131445-zuf458y1b",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 55,
+        "endColumnIndex": 55,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766131945-nvqfa2uh5",
+        "globalRow": 53
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 61,
+        "endColumnIndex": 61,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766132785-6h2wkd1ik",
+        "globalRow": 65
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 61,
+        "endColumnIndex": 61,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766133235-u7iirnvk8",
+        "globalRow": 58
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 61,
+        "endColumnIndex": 61,
+        "color": "#44bcef",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766133755-2tvb0qqxr",
+        "globalRow": 53
+      },
+      {
+        "row": 39,
+        "startColumnIndex": 6,
+        "endColumnIndex": 7,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766468188-6tqcpstcq",
+        "globalRow": 39
+      },
+      {
+        "row": 41,
+        "startColumnIndex": 8,
+        "endColumnIndex": 8,
+        "color": "#d293e0",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766471221-e7harn3wb",
+        "globalRow": 41
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 9,
+        "endColumnIndex": 10,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766472309-u76gp7vo8",
+        "globalRow": 42
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 11,
+        "endColumnIndex": 15,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766476813-baexix0xh",
+        "globalRow": 44
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 16,
+        "endColumnIndex": 17,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766513125-elqaf235u",
+        "globalRow": 42
+      },
+      {
+        "row": 37,
+        "startColumnIndex": 18,
+        "endColumnIndex": 19,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766517169-ddqkjk7vs",
+        "globalRow": 37
+      },
+      {
+        "row": 39,
+        "startColumnIndex": 20,
+        "endColumnIndex": 21,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766521219-r9nde3i88",
+        "globalRow": 39
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 22,
+        "endColumnIndex": 23,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766524898-hmm2bqvhz",
+        "globalRow": 44
+      },
+      {
+        "row": 46,
+        "startColumnIndex": 24,
+        "endColumnIndex": 24,
+        "color": "#d293e0",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766527370-a8kep0m9p",
+        "globalRow": 46
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 25,
+        "endColumnIndex": 26,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766528267-9mq04hchh",
+        "globalRow": 44
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 27,
+        "endColumnIndex": 27,
+        "color": "#d293e0",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766531518-qcn6ak02t",
+        "globalRow": 44
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 28,
+        "endColumnIndex": 29,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766532691-0ms40pfo1",
+        "globalRow": 42
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 30,
+        "endColumnIndex": 30,
+        "color": "#d293e0",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766537740-7l6d8qubu",
+        "globalRow": 42
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 31,
+        "endColumnIndex": 32,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766538452-smyll422t",
+        "globalRow": 44
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 33,
+        "endColumnIndex": 35,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766543268-ohrntat66",
+        "globalRow": 42
+      },
+      {
+        "row": 39,
+        "startColumnIndex": 38,
+        "endColumnIndex": 39,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766560207-1-ggitb155i",
+        "globalRow": 39
+      },
+      {
+        "row": 41,
+        "startColumnIndex": 40,
+        "endColumnIndex": 40,
+        "color": "#d293e0",
+        "shape": "oval",
+        "isDrum": false,
+        "uuid": "uuid-1796766560207-2-88j70ej52",
+        "globalRow": 41
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 41,
+        "endColumnIndex": 42,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766560207-3-rdeywa3oh",
+        "globalRow": 42
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 43,
+        "endColumnIndex": 47,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766560207-4-9eodk7ik1",
+        "globalRow": 44
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 48,
+        "endColumnIndex": 49,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766566694-3vkveraco",
+        "globalRow": 44
+      },
+      {
+        "row": 44,
+        "startColumnIndex": 50,
+        "endColumnIndex": 52,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766567422-dhwm6l2fv",
+        "globalRow": 44
+      },
+      {
+        "row": 42,
+        "startColumnIndex": 53,
+        "endColumnIndex": 55,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766569472-3tjybmqca",
+        "globalRow": 42
+      },
+      {
+        "row": 46,
+        "startColumnIndex": 56,
+        "endColumnIndex": 61,
+        "color": "#d293e0",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766580776-62evc9kg2",
+        "globalRow": 46
+      },
+      {
+        "row": 53,
+        "startColumnIndex": 62,
+        "endColumnIndex": 65,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766777996-w3t6w0811",
+        "globalRow": 53
+      },
+      {
+        "row": 58,
+        "startColumnIndex": 62,
+        "endColumnIndex": 65,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766779700-og15uf5ii",
+        "globalRow": 58
+      },
+      {
+        "row": 65,
+        "startColumnIndex": 62,
+        "endColumnIndex": 65,
+        "color": "#44bcef",
+        "shape": "circle",
+        "isDrum": false,
+        "uuid": "uuid-1796766781301-qux68bg2x",
+        "globalRow": 65
+      }
+    ],
+    "placedChords": [],
+    "tonicSignGroups": {
+      "uuid-1796766452316-q4c7mx8vj": [
+        {
+          "row": 10,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 10
+        },
+        {
+          "row": 22,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 22
+        },
+        {
+          "row": 34,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 34
+        },
+        {
+          "row": 46,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 46
+        },
+        {
+          "row": 58,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 58
+        },
+        {
+          "row": 70,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 70
+        },
+        {
+          "row": 82,
+          "tonicNumber": 1,
+          "preMacrobeatIndex": -1,
+          "columnIndex": 0,
+          "uuid": "uuid-1796766452316-q4c7mx8vj",
+          "globalRow": 82
+        }
+      ]
+    },
+    "sixteenthStampPlacements": [],
+    "tripletStampPlacements": [],
+    "sixteenthThreeStampPlacements": [],
+    "annotations": [],
+    "macrobeatGroupings": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "macrobeatBoundaryStyles": [
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed",
+      "solid",
+      "dashed",
+      "dashed",
+      "dashed"
+    ],
+    "hasAnacrusis": false,
+    "baseMicrobeatPx": 40,
+    "tempoModulationMarkers": [],
+    "tempo": 125,
+    "timbres": {
+      "#44bcef": {
+        "name": "sawtooth",
+        "adsr": {
+          "attack": 0,
+          "decay": 0.01,
+          "sustain": 1,
+          "release": 0.01
+        },
+        "filter": {
+          "blend": 1,
+          "cutoff": 16,
+          "resonance": 0,
+          "type": "lowpass",
+          "enabled": true
+        },
+        "activePresetName": "sawtooth",
+        "gain": 0.6366197723675814,
+        "vibrato": {
+          "speed": 0,
+          "span": 0
+        },
+        "tremelo": {
+          "speed": 0,
+          "span": 0
+        },
+        "coeffs": [
+          1,
+          0.5,
+          0.3333333432674408,
+          0.25,
+          0.20000000298023224,
+          0.1666666716337204,
+          0.1428571492433548,
+          0.125,
+          0.1111111119389534,
+          0.10000000149011612,
+          0.09090909361839294,
+          0.0833333358168602
+        ],
+        "phases": [
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732
+        ]
+      },
+      "#d293e0": {
+        "name": "sawtooth",
+        "adsr": {
+          "attack": 0.1,
+          "decay": 0.2,
+          "sustain": 1,
+          "release": 0.3
+        },
+        "filter": {
+          "blend": 1,
+          "cutoff": 16,
+          "resonance": 0,
+          "type": "lowpass",
+          "enabled": true
+        },
+        "activePresetName": "sawtooth",
+        "gain": 0.6366197723675814,
+        "vibrato": {
+          "speed": 0,
+          "span": 0
+        },
+        "tremelo": {
+          "speed": 0,
+          "span": 0
+        },
+        "coeffs": [
+          1,
+          0.5,
+          0.3333333432674408,
+          0.25,
+          0.20000000298023224,
+          0.1666666716337204,
+          0.1428571492433548,
+          0.125,
+          0.1111111119389534,
+          0.10000000149011612,
+          0.09090909361839294,
+          0.0833333358168602
+        ],
+        "phases": [
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732
+        ]
+      },
+      "#ee9561": {
+        "name": "square",
+        "adsr": {
+          "attack": 0.1,
+          "decay": 0.2,
+          "sustain": 1,
+          "release": 0.3
+        },
+        "filter": {
+          "blend": 1,
+          "cutoff": 16,
+          "resonance": 0,
+          "type": "lowpass"
+        },
+        "activePresetName": "square",
+        "gain": 1.2732395447351628,
+        "vibrato": {
+          "speed": 0,
+          "span": 0
+        },
+        "tremelo": {
+          "speed": 0,
+          "span": 0
+        },
+        "coeffs": [
+          1,
+          0,
+          0.3333333432674408,
+          0,
+          0.20000000298023224,
+          0,
+          0.1428571492433548,
+          0,
+          0.1111111119389534,
+          0,
+          0.09090909361839294,
+          0
+        ],
+        "phases": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "#81c273": {
+        "name": "sawtooth",
+        "adsr": {
+          "attack": 0.1,
+          "decay": 0.2,
+          "sustain": 1,
+          "release": 0.3
+        },
+        "filter": {
+          "blend": 1,
+          "cutoff": 16,
+          "resonance": 0,
+          "type": "lowpass"
+        },
+        "activePresetName": "sawtooth",
+        "gain": 0.6366197723675814,
+        "vibrato": {
+          "speed": 0,
+          "span": 0
+        },
+        "tremelo": {
+          "speed": 0,
+          "span": 0
+        },
+        "coeffs": [
+          1,
+          0.5,
+          0.3333333432674408,
+          0.25,
+          0.20000000298023224,
+          0.1666666716337204,
+          0.1428571492433548,
+          0.125,
+          0.1111111119389534,
+          0.10000000149011612,
+          0.09090909361839294,
+          0.0833333358168602
+        ],
+        "phases": [
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732,
+          0,
+          3.1415927410125732
+        ]
+      }
+    },
+    "pitchRange": {
+      "topIndex": 29,
+      "bottomIndex": 68
+    },
+    "degreeDisplayMode": "off",
+    "showPitchLabels": false,
+    "showPitchOctaveLabels": false,
+    "showOctaveLabels": true,
+    "longNoteStyle": "style2",
+    "playheadMode": "cursor",
+    "selectedNote": {
+      "shape": "circle",
+      "color": "#44bcef"
+    },
+    "activeChordIntervals": [
+      "1P",
+      "3M",
+      "5P",
+      "7m",
+      "9M",
+      "13M"
+    ]
+  }
+}

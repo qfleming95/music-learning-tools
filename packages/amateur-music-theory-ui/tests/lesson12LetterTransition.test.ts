@@ -4,14 +4,14 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
 import { fullRowData } from '@mlt/pitch-data';
-import { calculateLessonGridLayout } from '@mlt/lesson-kit';
+import { calculateLessonGridLayout, lessonPacing } from '@mlt/lesson-kit';
 import { lesson12LegendColumns } from '../src/lesson12Grid';
 
 const source = await readFile(new URL('../src/PitchLesson12Section.svelte', import.meta.url), 'utf8');
 const script = ts.createSourceFile('scene.ts', source.split('<script lang="ts">')[1].split('</script>')[0], ts.ScriptTarget.Latest, true);
 const names = ['runLetterNames', 'runLetterCycle', 'prepareLetterCycleGrid', 'cancelGridMotion',
   'waitForGridMask', 'gridMaskArrived', 'gridSlideArrived', 'slideDisplayNotesOut',
-  'waitForNoteMotion', 'cancelNoteMotion', 'noteMotionArrived'];
+  'waitForNoteMotion', 'cancelNoteMotion', 'noteMotionArrived', 'slideQuestionNoteIn', 'handleChoice'];
 const declarations = names.map(name => {
   const node = script.statements.find(item => ts.isFunctionDeclaration(item) && item.name?.text === name);
   assert.ok(node, `Missing ${name}`);
@@ -56,6 +56,16 @@ function harness() {
   };
   runInNewContext(javascript, e);
   return { e, events };
+}
+
+async function finishQuestionEntrances(h: ReturnType<typeof harness>) {
+  for (const tone of ['A3', 'E4', 'G4']) {
+    await flush();
+    assert.equal(h.e.questionNote.toneNote, tone);
+    assert.equal(h.e.questionNote.slideIn, true);
+    h.e.noteMotionArrived(h.e.questionNote.id);
+  }
+  await flush();
 }
 
 test('final playback and all three note departures finish before the grid shifts and advances', async () => {
@@ -113,13 +123,16 @@ test('the next section resets the offset and waits for the upward reveal before 
   await flush();
   assert.equal(h.e.letterRangeMinMidi, 57);
   assert.equal(h.e.gridVerticalShift, 0);
-  assert.equal(h.e.letterRangeMaxMidi, 72);
+  assert.equal(h.e.letterLayoutMaxMidi, 79);
+  assert.equal(h.e.letterRangeMaxMidi, 79);
   assert.equal(h.e.gridMaskInstant, false);
   assert.equal(h.e.letterGridRevealing, true);
   assert.ok(!h.events.includes('question'));
   h.e.gridMaskArrived(h.e.gridMaskVersion, 1);
   await flush();
   assert.equal(h.e.letterGridRevealing, false, 'clear clipping before notes slide across the screen');
+  assert.ok(!h.events.includes('question'), 'the question waits for its reference note');
+  await finishQuestionEntrances(h);
   assert.equal(h.e.pendingNoteMotion.size, 6);
   assert.ok(h.e.displayNotes.every((note: any) => note.slideOut));
   assert.ok(!h.events.includes('complete'));
@@ -140,7 +153,7 @@ test('canceling a note exit, grid shift, or reveal cannot advance the old sequen
     await flush();
     if (phase === 'cycle-exit') {
       h.e.gridMaskArrived(h.e.gridMaskVersion, 1);
-      await flush();
+      await finishQuestionEntrances(h);
       assert.equal(h.e.pendingNoteMotion.size, 6);
     }
     if (phase === 'slide') {
@@ -157,6 +170,31 @@ test('canceling a note exit, grid shift, or reveal cannot advance the old sequen
     await run;
     assert.ok(!h.events.includes('complete'));
     assert.equal(h.events.filter(event => event === 'question').length, phase === 'cycle-exit' ? 3 : 0);
+  }
+});
+
+test('answer notes slide in before they sound, including retry feedback', async () => {
+  for (const correct of [true, false]) {
+    const { e, events } = harness();
+    Object.assign(e, {
+      interaction: 'choice', answerLocked: false, isPlaying: true, lessonPacing,
+      activeActionId: 'above-A', comparisonCycleGeneration: 0,
+      choiceSuccessText: 'Correct!',
+      choiceGridPlacement: { leftPercent: 26, referenceToneNote: 'A3', referenceLabel: 'A' },
+      questionNote: { toneNote: 'A3', label: 'A' },
+      questionNarration: { submit() {}, wait() {} },
+      markRetry() {}, repeatPrompt() {}, restoreQuestionMark() {}, revealOctaveComparisonLabels() {},
+      stopVoice() {}, resolveResponse() {},
+      playTone: async (tone: string) => { events.push(`play:${tone}`); },
+    });
+    const toneNote = correct ? 'B3' : 'G4';
+    const response = e.handleChoice({ toneNote, label: toneNote[0], correct });
+    const answer = correct ? e.displayNotes.at(-1) : e.transientChoiceNote;
+    assert.equal(answer.slideIn, true);
+    assert.deepEqual(events, []);
+    e.noteMotionArrived(answer.id);
+    await response;
+    assert.deepEqual(events, [`play:${toneNote}`]);
   }
 });
 
