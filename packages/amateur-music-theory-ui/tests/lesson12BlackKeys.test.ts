@@ -147,7 +147,7 @@ test('circles expand only for combined names; arrivals reveal labels with persis
   assert.equal(h.speechNoteLabels.find(item => item.text === blackKeySpeech.flatDirection[0])?.label, 'A♭');
   assert.equal(h.speechNoteLabels.find(item => item.text === blackKeySpeech.sharpExample[0])?.label, 'A♭');
   assert.equal(h.speechNoteLabels.find(item => item.text === blackKeySpeech.sharpDirection[0])?.label, 'A♭/G♯');
-  assert.deepEqual(h.spoken.slice(-2), [blackKeySpeech.reviewIntro[1], 'B flat or ayy sharp']);
+  assert.deepEqual(h.spoken.slice(-2), [blackKeySpeech.reviewIntro[1], 'B flat or A sharp']);
   assert.deepEqual(h.pointedTones, ['Bb4']);
   for (const note of blackKeyDescent) {
     const sounds = h.events.filter(event => event.startsWith('play:')).length;
@@ -169,7 +169,7 @@ test('circles expand only for combined names; arrivals reveal labels with persis
   await passage;
   assert.deepEqual(h.pointedTones, [...blackKeyDescent]);
   assert.deepEqual(h.spoken.slice(-5), [
-    'B flat or ayy sharp', 'ayy flat or G sharp', 'G flat or F sharp', 'E flat or D sharp', 'D flat or C sharp',
+    'B flat or A sharp', 'A flat or G sharp', 'G flat or F sharp', 'E flat or D sharp', 'D flat or C sharp',
   ]);
   assert.equal(h.context.pointingWithLeftArm, false);
   assert.deepEqual({ ...h.context.avatarOffset }, { x: 0, y: 0 });

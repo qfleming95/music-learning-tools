@@ -7,10 +7,11 @@ import { fullRowData } from '@mlt/pitch-data';
 import { calculateLessonGridLayout, lessonPacing } from '@mlt/lesson-kit';
 import { lesson12Cues, octavePracticePairs } from '../src/lesson12Cues';
 import { lesson12LegendColumns } from '../src/lesson12Grid';
+import { intervalToneWaveform } from '../src/lessonTimbres';
 
 const source = await readFile(new URL('../src/PitchLesson12Section.svelte', import.meta.url), 'utf8');
 const script = ts.createSourceFile('scene.ts', source.split('<script lang="ts">')[1].split('</script>')[0], ts.ScriptTarget.Latest, true);
-const names = ['setDisplayNotes', 'runOctaves', 'runOctaveNumbers', 'revealOctaveComparisonLabels', 'cancelNoteMotion',
+const names = ['setDisplayNotes', 'prepareOctaveExample', 'runOctaveNaming', 'runOctaves', 'runOctaveNumbers', 'revealOctaveComparisonLabels', 'cancelNoteMotion',
   'noteMotionArrived', 'waitForNoteMotion', 'slideOctaveNotesIn', 'slideDisplayNotesOut', 'cancelGridMotion',
   'waitForGridMask', 'gridMaskArrived', 'gridSlideArrived', 'prepareOctaveNumberGrid', 'handleChoice', 'revealOctaveLegend'];
 const declarations = names.map(name => {
@@ -24,7 +25,7 @@ function harness(target?: string) {
   const events: string[] = [];
   const e: any = {
     section: { id: 'octaves' }, sequenceToken: 1, seeking: Boolean(target), displayNotes: [],
-    activeCueId: null, activeActionId: null, legendMidiLabelOverrides: new Map(), lessonPacing, octavePracticePairs,
+    activeCueId: null, activeActionId: null, legendMidiLabelOverrides: new Map(), lessonPacing, octavePracticePairs, intervalToneWaveform,
     noteMotionVersion: 0, pendingNoteMotion: new Set(), resolveNoteMotion: null,
     octaveGridMinMidi: 57, gridVerticalShift: 0, gridMaskInstant: true, gridMaskVersion: 0, gridSlideVersion: 0,
     resolveGridMask: null, resolveGridSlide: null, displayRowCount: 16, cellWidth: 20,
@@ -59,11 +60,26 @@ function harness(target?: string) {
   return { e, events };
 }
 
+test('the new 1.2.3 introduces A3 and A4 independently of the comparison quiz', async () => {
+  const h = harness();
+  h.e.section.id = 'name-octaves';
+  const run = h.e.runOctaveNaming(1);
+  await flush();
+  assert.deepEqual(Array.from(h.e.displayNotes, (note: any) => note.label), ['A', 'A']);
+  for (const note of h.e.displayNotes) h.e.noteMotionArrived(note.id);
+  await flush();
+  assert.deepEqual(Array.from(h.e.displayNotes, (note: any) => note.label), ['A3', 'A4']);
+  for (const note of h.e.displayNotes) h.e.noteMotionArrived(note.id);
+  await run;
+  assert.equal(h.events.at(-1), 'complete');
+  assert.ok(!h.events.some(event => event.startsWith('question:')));
+});
+
 test('comparison pairs enter, reveal letters only after naming, and exit before the next pair', async () => {
   const h = harness();
   const run = h.e.runOctaves(1);
   const motions: Array<{ exit: boolean; tones: string[]; labels: string[] }> = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 8; i++) {
     await flush();
     assert.equal(h.e.pendingNoteMotion.size, 2);
     const notes = [...h.e.displayNotes];
@@ -74,14 +90,13 @@ test('comparison pairs enter, reveal letters only after naming, and exit before 
     h.e.noteMotionArrived(notes[1].id);
   }
   await flush();
-  assert.deepEqual(motions.map(motion => motion.exit), [false, true, false, true, false, true, false, true, false, true]);
+  assert.deepEqual(motions.map(motion => motion.exit), [false, true, false, true, false, true, false, true]);
   assert.deepEqual(motions[0].labels, ['', '']);
   assert.deepEqual(motions[1].labels, ['A', 'A']);
   assert.deepEqual(motions[2].tones, ['A3', 'E4']);
   assert.deepEqual(motions[3].labels, ['A', 'E']);
   assert.deepEqual(motions[5].labels, ['B', 'B']);
   assert.deepEqual(motions[7].labels, ['C', 'C']);
-  assert.deepEqual(motions[9].labels, ['A3', 'A4']);
   assert.ok(!h.events.includes('question:Click on the higher pitch'));
   assert.ok(!h.events.some(event => event.includes('Bravo')));
   assert.equal(h.e.octaveGridMinMidi, 60);
@@ -108,7 +123,7 @@ test('the prepared C4–C5 rows exactly match the beginning of the future C4–C
     assert.ok(Math.abs(oldTop + h.e.gridVerticalShift + before.height - 3 * before.cellWidth - (newTop + after.height)) < 0.000001);
   }
   const scene = await readFile(new URL('../src/PitchLesson12Scene.svelte', import.meta.url), 'utf8');
-  assert.match(scene, /\['letter-names', 'letter-cycle', 'octaves', 'octave-numbers', 'accidentals'\]\.includes\(currentSection.id\)/);
+  assert.match(scene, /\['letter-names', 'letter-cycle', 'name-octaves', 'octaves', 'octave-numbers'\]\.includes\(currentSection.id\)/);
   assert.match(scene, /\? 'pitch-name-sequence'/);
 });
 

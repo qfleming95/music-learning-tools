@@ -74,6 +74,15 @@ export const lesson12Cues: Record<string, readonly LessonCue[]> = {
       ['above-G', 'What is directly above G?', choice], ['finish', 'Complete Repeating Letter Names', 'Lock input and hold the completed answers, then slide all three note pairs off to the right. Wait for every departure before the Octaves section begins on the same mounted pitch grid.'],
     ]),
   ],
+  'name-octaves': [
+    cue('name-octaves', 'Add octave numbers', [
+      ['numbers', '“Because letter names repeat, we add a number to identify the exact pitch.”', 'The labelled A3/A4 pair slides in, then Grammy speaks.'],
+      ['lower-a', '“The lower pitch is A3.”', 'Add A3 to the legend and lower note while Grammy speaks.'],
+      ['higher-a', '“The higher pitch is A4.”', 'Add A4 to the legend and higher note while Grammy speaks.'],
+      ['summary', '“The octave number tells us which octave the pitch is in.”', speech],
+      ['finish', 'Continue to Hear an Octave', 'Slide the numbered A notes off to the right and keep the pitch grid visible.'],
+    ]),
+  ],
   'octaves': [
     cue('hear-two-as', 'Hear two pitches called A', [
       ['listen', '“Listen to these two pitches.”', 'Both A notes slide from the left screen edge while Grammy speaks. Wait for both entrances before playback.'],
@@ -87,13 +96,7 @@ export const lesson12Cues: Record<string, readonly LessonCue[]> = {
         [`${pair.id}-names`, 'Do they have the same letter names?', choice],
         [`${pair.id}-distance`, `Are ${pair.tones.join(' and ')} an octave apart?`, choice],
       ]),
-    ]),
-    cue('name-octaves', 'Add octave numbers', [
-      ['numbers', '“Because letter names repeat, we add a number to identify the exact pitch.”', 'The original labelled A pair slides back in, then Grammy speaks.'],
-      ['lower-a', '“The lower pitch is A3.”', 'Add A3 to the legend and lower note while Grammy speaks.'],
-      ['higher-a', '“The higher pitch is A4.”', 'Add A4 to the legend and higher note while Grammy speaks.'],
-      ['summary', '“The octave number tells us which octave the pitch is in.”', speech],
-      ['finish', 'Prepare the grid for Octave Numbers', 'Exit the A notes to the right. Without Bravo narration, smoothly trim the lower grid edge from A3 to C4, then slide the C4–C5 portion down to the position reserved for the upcoming C4–C6 reveal.'],
+      ['finish', 'Prepare the grid for Octave Numbers', 'After the final pair departs, trim the lower grid edge from A3 to C4, then slide the C4–C5 portion down for the upcoming C4–C6 reveal.'],
     ]),
   ],
   'octave-numbers': [

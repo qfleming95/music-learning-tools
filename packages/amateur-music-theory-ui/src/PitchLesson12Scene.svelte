@@ -27,7 +27,7 @@
   const currentSection = $derived(lesson.sections[currentStep - 1] ?? lesson.sections[0]);
   const isFinalSection = $derived(currentStep === lesson.sections.length);
   const sectionKey = $derived(
-    lesson.code === '1.3' || ['letter-names', 'letter-cycle', 'octaves', 'octave-numbers'].includes(currentSection.id)
+    lesson.code === '1.3' || ['letter-names', 'letter-cycle', 'name-octaves', 'octaves', 'octave-numbers'].includes(currentSection.id)
       ? 'pitch-name-sequence' : `${currentStep}-${currentSection.code}`,
   );
 </script>

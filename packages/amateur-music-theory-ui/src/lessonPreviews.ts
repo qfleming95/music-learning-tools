@@ -38,6 +38,7 @@ const pitchPreviews: Record<string, SectionPreview> = {
   'letter-cycle': sequence([...letterTones, 'A4'], true),
   octaves: sequence(octavePracticePairs[2].tones, true),
   'octave-numbers': sequence(['B4', 'C5'], true),
+  'name-octaves': sequence(['A3', 'A4'], true),
   accidentals: sequence(blackKeyIntroduction, true),
   'naming-practice': sequence(['Bb4', 'Gb4', 'Db4'], true),
   'flat-practice': sequence(['Eb4', 'Ab4', 'Db4'], true),

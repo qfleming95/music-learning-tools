@@ -384,13 +384,17 @@ test('the curriculum splits simple and chromatic pitch naming into separate less
   assert.deepEqual(lessonDefinitions.map((lesson) => lesson.code), ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '3.1', '3.3', '3.4']);
   const [, simple, chromatic] = lessonDefinitions;
   assert.equal(simple.title, 'Naming Simple Pitches');
-  assert.equal(simple.sections.at(-1)?.code, '1.2.4');
+  assert.deepEqual(simple.sections.slice(2).map(section => [section.code, section.id]), [
+    ['1.2.3', 'name-octaves'],
+    ['1.2.4', 'octaves'],
+    ['1.2.5', 'octave-numbers'],
+  ]);
   assert.equal(chromatic.title, 'Naming Chromatic Pitches');
   assert.deepEqual(chromatic.sections.map(section => [section.code, section.id]), [
     ['1.3.1', 'accidentals'],
-    ['1.3.3', 'flat-practice'],
-    ['1.3.4', 'sharp-practice'],
-    ['1.3.2', 'naming-practice'],
+    ['1.3.2', 'flat-practice'],
+    ['1.3.3', 'sharp-practice'],
+    ['1.3.4', 'naming-practice'],
   ]);
 });
 

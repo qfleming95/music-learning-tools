@@ -111,7 +111,7 @@ test('the retained grid aligns with the expanded grid at narrow and wide sizes',
     assert.ok(Math.abs(oldTop + before.height - ((height - after.height) / 2 + after.height)) < 0.000001);
   }
   const scene = await readFile(new URL('../src/PitchLesson12Scene.svelte', import.meta.url), 'utf8');
-  assert.match(scene, /\['letter-names', 'letter-cycle', 'octaves', 'octave-numbers', 'accidentals'\]\.includes\(currentSection.id\)/);
+  assert.match(scene, /\['letter-names', 'letter-cycle', 'name-octaves', 'octaves', 'octave-numbers'\]\.includes\(currentSection.id\)/);
   assert.match(scene, /\? 'pitch-name-sequence'/);
   assert.match(scene, /\{#key sectionKey\}/);
 });

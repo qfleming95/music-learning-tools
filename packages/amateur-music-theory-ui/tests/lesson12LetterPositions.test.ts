@@ -23,6 +23,7 @@ function harness(target?: string, holdSpeech = false) {
   let finishSpeech: (() => void) | undefined;
   const e: any = {
     sequenceToken: 1, seeking: Boolean(target), displayNotes: [],
+    avatarOffset: null, pointingWithLeftArm: false, pointLeftAlongPitchRow() {},
     arrivingLetterNoteId: null, resolveLetterArrival: null, letterPositionExamples, lessonPacing,
     pendingNoteMotion: new Set(), resolveNoteMotion: null,
     isCurrentSequence: (token: number) => token === e.sequenceToken,
@@ -84,6 +85,8 @@ test('line notes shift as A enters, all seven letters remain visible, and practi
   await run;
   assert.deepEqual(h.speech[2].tones, ['C4', 'D4', 'E4']);
   assert.deepEqual(h.speech[3].tones, ['C4', 'D4', 'E4', 'A3']);
+  assert.equal(h.speech[3].text, 'On spaces are A, B, F, and G.');
+  assert.equal(h.speech.slice(3).map(entry => entry.spoken).join(' '), 'On spaces are A, B, F, and G.');
   assert.deepEqual(h.speech[6].tones, ['C4', 'D4', 'E4', 'A3', 'B3', 'F4', 'G4']);
   assert.equal(h.e.displayNotes.length, 0);
 });

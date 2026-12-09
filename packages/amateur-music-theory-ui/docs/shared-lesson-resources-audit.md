@@ -1,5 +1,14 @@
 # Shared lesson resources audit
 
+## Design policy for pronouncing pitch A
+
+Grammy says the pitch name **A** with the long “ayy” sound, including
+accidentals, octave numbers, and lists of pitches. The article **a** uses
+the unstressed “uh” sound. Write pitch names with a capital letter and pass
+standard spellings to `speakWithLessonAvatar`. Its shared
+`prepareGrammySpeech` formatter handles pronunciation for every lesson.
+Keep pronunciation spellings out of bubbles and pitch-grid labels.
+
 ## Design policy for note entrances
 
 Slide every newly introduced lesson note onto the screen, including examples,

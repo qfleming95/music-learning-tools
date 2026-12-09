@@ -13,7 +13,7 @@ browser appearance has not been verified.
 | 1.1.2 | Removed the doubled note diameter. Source, demonstration, dragging and settled notes now use the shared two-column diameter. Explicit grid scale also refreshes pseudo-element stroke measurements when the hit target's size remains fixed. |
 | 1.1.3 | Removed the fixed 3.25rem visible choice-note size and the 1.45rem minimum for flying/settled notes. Choices retain generous invisible button targets; the visible notes keep one grid-relative size throughout. Removed hover enlargement and disabled-note fading. |
 | 1.1.4 | Uses shared round-note diameter. Removed its separate 8% hover enlargement. |
-| 1.2.1–1.2.4 and 1.3.1–1.3.4 | All use shared round-note diameter. Removed the separate 10% hover enlargement. Placement-preview opacity and incorrect-answer outline/glow are now named shared styles. |
+| 1.2.1–1.2.5 and 1.3.1–1.3.4 | All use shared round-note diameter. Removed the separate 10% hover enlargement. Placement-preview opacity and incorrect-answer outline/glow are now named shared styles. |
 
 Shared hover/focus outlines replace the separate enlargement policies. All
 round-note sizes derive from `calculateLessonGridLayout().noteDiameter`.

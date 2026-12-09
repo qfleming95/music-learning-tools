@@ -8,7 +8,7 @@ export type LessonSection = {
   description: string;
 };
 
-type LessonSectionSeed = Omit<LessonSection, 'code'> & { number?: number };
+type LessonSectionSeed = Omit<LessonSection, 'code'>;
 
 export type LessonDefinition = {
   code: string;
@@ -56,6 +56,11 @@ const lessonSectionOverrides: Record<string, LessonSectionSeed[]> = {
       description: 'Continue upward through the A-through-G cycle and recognize the letter above a displayed note.',
     },
     {
+      id: 'name-octaves',
+      label: 'Add Octave Numbers',
+      description: 'Distinguish pitches with the same letter name by giving each one its octave number.',
+    },
+    {
       id: 'octaves',
       label: 'Hear an Octave',
       description: 'Compare matching letter names and hear the distance from one A to the next.',
@@ -74,19 +79,16 @@ const lessonSectionOverrides: Record<string, LessonSectionSeed[]> = {
     },
     {
       id: 'flat-practice',
-      number: 3,
       label: 'Practice Flat Names',
       description: 'Place pitches named with flats.',
     },
     {
       id: 'sharp-practice',
-      number: 4,
       label: 'Practice Sharp Names',
       description: 'Place pitches named with sharps.',
     },
     {
       id: 'naming-practice',
-      number: 2,
       label: 'Practice Two Names',
       description: 'Place pitches named with both their flat and sharp spellings.',
     },
@@ -161,9 +163,9 @@ const lessonSeeds: Array<Pick<LessonDefinition, 'code' | 'title' | 'body'> & { t
 export const lessonDefinitions: LessonDefinition[] = lessonSeeds.map((lesson) => ({
   ...lesson,
   trail: lesson.trail ?? ['Introduction'],
-  sections: lessonSectionOverrides[lesson.code].map(({ number, ...section }, index) => ({
+  sections: lessonSectionOverrides[lesson.code].map((section, index) => ({
     ...section,
-    code: `${lesson.code}.${number ?? index + 1}`,
+    code: `${lesson.code}.${index + 1}`,
   })),
   canvasLayout: 'shell-only',
   avatarCharacter: 'grammy',

@@ -419,7 +419,7 @@
   const freeColumnPlacement = $derived(section.id === 'letter-names' || section.id.endsWith('-practice'));
   const layoutRowCount = $derived(
     // Reserve the numbered-octave range throughout the continuous opening grid.
-    ['letter-names', 'letter-cycle', 'octaves', 'octave-numbers'].includes(section.id)
+    ['letter-names', 'letter-cycle', 'name-octaves', 'octaves', 'octave-numbers'].includes(section.id)
       ? selectPitchRows(60, 84).length : gridKind === 'letter-seven'
       ? selectPitchRows(letterRangeMinMidi, letterLayoutMaxMidi).length
       : displayRowCount,
@@ -1204,7 +1204,7 @@
     onComplete?.();
   }
 
-  async function runOctaves(token: number): Promise<void> {
+  function prepareOctaveExample(): void {
     gridKind = 'natural-a';
     octaveGridMinMidi = 57;
     gridVerticalShift = 0;
@@ -1213,6 +1213,10 @@
     visibleLetterPitchClasses = null;
     accidentalMode = { sharp: false, flat: false };
     legendMidiLabelOverrides = new Map();
+  }
+
+  async function runOctaves(token: number): Promise<void> {
+    prepareOctaveExample();
     mark('hear-two-as', 'listen');
     await Promise.all([
       slideOctaveNotesIn(['A3', 'A4'], token),
@@ -1270,7 +1274,16 @@
       await slideDisplayNotesOut(token);
       if (!isCurrentSequence(token)) return;
     }
-    // Restore the original pair for the following explanation of octave numbers.
+    mark('compare-as', 'finish');
+    narrationText = '';
+    await prepareOctaveNumberGrid(token);
+    if (!isCurrentSequence(token)) return;
+    inspector?.status('completed');
+    onComplete?.();
+  }
+
+  async function runOctaveNaming(token: number): Promise<void> {
+    prepareOctaveExample();
     mark('name-octaves', 'numbers');
     await slideOctaveNotesIn(['A3', 'A4'], token, true);
     if (!isCurrentSequence(token)) return;
@@ -1313,9 +1326,6 @@
     answerLocked = true;
     showOctaveBracket = false;
     await slideDisplayNotesOut(token);
-    if (!isCurrentSequence(token)) return;
-    narrationText = '';
-    await prepareOctaveNumberGrid(token);
     if (!isCurrentSequence(token)) return;
     inspector?.status('completed');
     onComplete?.();
@@ -1790,8 +1800,7 @@
       mark('black-key-review', `descend-${toneNote}`);
       const row = sourceRowByTone.get(toneNote)!;
       const names = row.pitch.replace(/\d+$/, '');
-      const spokenNames = names.replace(/\bA(?=[♭♯])/g, 'ayy')
-        .replaceAll('♭', ' flat').replaceAll('♯', ' sharp').replace('/', ' or ');
+      const spokenNames = names.replaceAll('♭', ' flat').replaceAll('♯', ' sharp').replace('/', ' or ');
       if (!seeking) pointLeftAlongPitchRow(toneNote);
       await revealBlackKeyLabel(toneNote, names, token, {
         narrate: () => say(names, spokenNames, token),
@@ -1889,6 +1898,9 @@
         break;
       case 'letter-cycle':
         await runLetterCycle(token);
+        break;
+      case 'name-octaves':
+        await runOctaveNaming(token);
         break;
       case 'octaves':
         await runOctaves(token);

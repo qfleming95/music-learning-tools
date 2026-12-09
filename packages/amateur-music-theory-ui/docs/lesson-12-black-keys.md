@@ -83,9 +83,9 @@ rather than a parallel timer. Pausing freezes slides and holds playback.
 Reduced-motion preferences arrive immediately. Inspector seeks restore
 earlier labels immediately and replay the selected action; canceled slides
 cannot start old audio. After the black-key passage, the Section completes
-and advances to flat-name practice in 1.3.3.
+and advances to flat-name practice in 1.3.2.
 
-Practice covers flats in 1.3.3, sharps in 1.3.4, then two names in 1.3.2.
+Practice covers flats in 1.3.2, sharps in 1.3.3, then two names in 1.3.4.
 Each subsection has three questions. Practice retains the mounted C4–C5 grid, its sixteen musical columns,
 compact width, and reserved space beneath it. Its legend, written and spoken
 questions, and correct or incorrect answer labels omit octave numbers.

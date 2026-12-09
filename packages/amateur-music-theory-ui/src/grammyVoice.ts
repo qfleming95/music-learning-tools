@@ -1,12 +1,16 @@
 import { findVoiceByURI, pickPreferredVoice } from '@mlt/talking-avatar';
 
-// Capitalized A can be a note name. Match sentence openings used as articles in the lessons.
-const sentenceOpeningArticle = /(^|[.!?]\s+)A(?= (?:(?:(?:major|minor|perfect) (?:second|third|fourth|fifth|sixth|seventh)|tritone|unison) (?:has|is|leaves)\b|scale, put simply,))/g;
+// In lesson scripts, capital A denotes the pitch unless it opens an article phrase.
+const sentenceOpeningArticle = /(^|[.!?]\s+)A(?=\s+(?:(?:scale|group|note|pitch|interval|distance)\b|(?:(?:major|minor|perfect) (?:second|third|fourth|fifth|sixth|seventh|2nd|3rd|[4-7]th)|tritone|unison) (?:has|is|leaves|above|below|away)\b))/g;
+const pitchA = /\bA(?:([♭♯#]|b\b|b(?=\d))(?:\s*(\d+))?|(\d+)|\b)/g;
 
 export function prepareGrammySpeech(text: string): string {
   return text
     .replace(/\ba(?=\s)/g, 'uh')
     .replace(sentenceOpeningArticle, '$1Uh')
+    .replace(pitchA, (_, accidental: string | undefined, accidentalOctave: string | undefined, octave: string | undefined) =>
+      ['ayy', accidental ? (accidental === '♭' || accidental === 'b' ? 'flat' : 'sharp') : '', accidentalOctave ?? octave]
+        .filter(Boolean).join(' '))
     .replace(/\boctave(s?)\b/gi, (_, plural: string) => `ock-tiv${plural.toLowerCase()}`);
 }
 

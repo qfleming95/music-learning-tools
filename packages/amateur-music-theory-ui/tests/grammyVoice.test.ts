@@ -16,13 +16,18 @@ test('Grammy uses the unstressed article in placement prompts and explanations',
     'Uh minor third has uh distance of three pitches. Uh tritone has uh distance of six.');
   assert.equal(prepareGrammySpeech('A scale, put simply, is a group of notes.'),
     'Uh scale, put simply, is uh group of notes.');
+  assert.equal(prepareGrammySpeech('A minor 2nd away, place a pitch. A note is already on the grid.'),
+    'Uh minor 2nd away, place uh pitch. Uh note is already on the grid.');
 });
 
-test('Grammy preserves the note A and other articles', () => {
+test('Grammy uses the long A for pitch names, including accidentals and octaves', () => {
   assert.equal(prepareGrammySpeech('A, B, F, and G are on spaces. A through G. A flat. A 4. A to C. A minor seventh chord.'),
-    'A, B, F, and G are on spaces. A through G. A flat. A 4. A to C. A minor seventh chord.');
+    'ayy, B, F, and G are on spaces. ayy through G. ayy flat. ayy 4. ayy to C. ayy minor seventh chord.');
   assert.equal(prepareGrammySpeech('Place a note above A to create an interval.'),
-    'Place uh note above A to create an interval.');
+    'Place uh note above ayy to create an interval.');
+  assert.equal(prepareGrammySpeech('The pitch directly beneath A can be called A flat. B flat or A sharp. A♭4. A#3. A4.'),
+    'The pitch directly beneath ayy can be called ayy flat. B flat or ayy sharp. ayy flat 4. ayy sharp 3. ayy 4.');
+  assert.equal(prepareGrammySpeech('A♭ is a pitch.'), 'ayy flat is uh pitch.');
 });
 
 test('Grammy cues the short vowel in octave and octaves', () => {

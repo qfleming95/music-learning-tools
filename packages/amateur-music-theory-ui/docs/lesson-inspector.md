@@ -122,35 +122,35 @@ question. Each subsequent reference note and each answer note slides in from
 the left. Answer notes sound after arriving.
 
 At the end of 1.2.2.b, all three completed note pairs slide off to the right
-before 1.2.3.a's A3/A4 pair slides in from the left. The pitchGrid stays
-mounted and returns to A3–C5 for 1.2.3. The continuous 1.2.1–1.2.4 grid reserves the
+before the A3/A4 pair slides in from the left in 1.2.3 to introduce octave
+numbers. The pitch grid stays mounted and returns to A3–C5 for 1.2.3. The continuous 1.2.1–1.2.5 grid reserves the
 future C4–C6 layout height so its fitted cell size stays constant at handoffs.
 The 1.2.2 reveal mask clears after expansion so outgoing notes remain visible
 until they reach the screen edge.
 
-At the start of 1.2.4.a, plain legend letters shift left over 650 ms while
+At the start of 1.2.5.a, plain legend letters shift left over 650 ms while
 their octave numbers fade in. The shared canvas legend renderer keeps the
 coloured cells and existing A4 label stable. The label animation follows the
 lesson clock for pause and cancellation; Inspector restoration and reduced
 motion show the completed labels immediately.
 
-In 1.2.4.a.3, an arrow slides in from the left and points to B4 while Grammy
+In 1.2.5.a.3, an arrow slides in from the left and points to B4 while Grammy
 says “Notice that the octave number changes when we move from B”. After both
 speech and arrival finish, the lesson pauses for 650 ms. Grammy then says
 “to C” while the arrow smoothly turns to connect the outside edges of B4 and
 C5. It holds briefly, then clears when practice begins. The same B4 note slides
-left into the reference position for 1.2.4.b.1 while the other example notes
+left into the reference position for 1.2.5.b.1 while the other example notes
 clear; the question appears after B4 arrives. All waits and motion
 follow pause, cancellation, reduced-motion, and Inspector restoration.
 
-In 1.2.4.b, correct adjacent-note pairs accumulate from left to right. Each
+In 1.2.5.b, correct adjacent-note pairs accumulate from left to right. Each
 new question occupies the next pair position while earlier results remain
 visible. Incorrect choices keep the current question open and do not add a
 result. Inspector restoration recreates earlier correct pairs. After the
 fourth answer, all eight notes slide off to the right before the closing
 Bravo; the completed expansion mask is removed so it cannot clip their exit.
 
-Naming Simple Pitches ends after the closing Bravo in 1.2.4. Naming
+Naming Simple Pitches ends after the closing Bravo in 1.2.5. Naming
 Chromatic Pitches opens separately with the compact C4–C5 piano layout.
 
 In 1.2.1.c, Grammy identifies C on the red line, D on a line, and E on a
@@ -173,17 +173,16 @@ Correct placements retain their chosen columns and can be clicked to sound
 again. Keyboard users focus a pitch row, choose a column with Left/Right
 (Home/End reach the edges), then use Enter or Space to place the note.
 
-In 1.2.3.a, the two A notes slide in from the left before playback. The first
+In 1.2.4.a, the two A notes slide in from the left before playback. The first
 comparison prompt asks whether the two pitches have the same letter name. A correct naming answer
 reveals both note letters immediately; wrong answers retain the hidden labels.
-Each pair exits to the right after its naming question, before the next pair
-enters. Inspector retries retain their existing Sub-Segment numbers.
+Each pair exits to the right after its questions, before the next pair enters. Inspector retries retain their existing Sub-Segment numbers.
 
-Section 1.2.3 ends without “Bravo!”. Its original A pair exits, then the
-grid trims its bottom edge from A3 to C4 and slides down. The 1.2.3 and 1.2.4
+Section 1.2.4 ends without “Bravo!”. The last comparison pair exits, then the
+grid trims its bottom edge from A3 to C4 and slides down. The 1.2.4 and 1.2.5
 sections share a mounted scene and reserve the final C4–C6 geometry, so the
 prepared C4–C5 rows continue in the same position across the section boundary.
-Section 1.2.4 reveals upward only to C6. Grid masks and note slides wait for
+Section 1.2.5 reveals upward only to C6. Grid masks and note slides wait for
 their actual animation completion, support pause and reduced motion, and
 discard canceled callbacks when seeking or restarting.
 
