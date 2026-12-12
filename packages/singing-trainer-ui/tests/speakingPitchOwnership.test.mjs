@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 const require = createRequire(new URL('../package.json', import.meta.url));
 const { compile } = require('svelte/compiler');
 const client = await import(pathToFileURL(require.resolve('svelte/internal/client')).href);
-const { flushSync } = await import(pathToFileURL(require.resolve('svelte')).href);
+const { flushSync } = await import('svelte');
 
 // Compile the real component scripts and run their Svelte effects without mounting a DOM.
 // This catches sidebar effects overwriting the exercise after its store commands have run.

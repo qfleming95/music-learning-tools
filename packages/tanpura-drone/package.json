@@ -17,6 +17,7 @@
     "assets"
   ],
   "scripts": {
+    "test": "tsx --test tests/*.test.ts",
     "build": "tsc",
     "dev": "tsc --watch"
   },

@@ -61,6 +61,7 @@
     slideIn?: boolean;
     slideOut?: boolean;
     instant?: boolean;
+    animateOctaveNumber?: boolean;
     widthColumns?: number;
     highlighted?: boolean;
     columnOffset?: number;
@@ -1299,6 +1300,7 @@
     displayNotes = displayNotes.map((note) => ({
       ...note,
       label: note.toneNote === 'A3' ? 'A3' : 'A',
+      animateOctaveNumber: note.toneNote === 'A3' && !seeking,
     }));
     mark('name-octaves', 'lower-a');
     await say('The lower pitch is A3.', 'The lower pitch is A 3.', token);
@@ -1310,6 +1312,7 @@
     displayNotes = displayNotes.map((note) => ({
       ...note,
       label: note.toneNote === 'A4' ? 'A4' : note.label,
+      animateOctaveNumber: note.toneNote === 'A4' ? !seeking : note.animateOctaveNumber,
     }));
     mark('name-octaves', 'higher-a');
     await say('The higher pitch is A4.', 'The higher pitch is A 4.', token);
@@ -2223,7 +2226,16 @@
                     style:width={note.widthColumns ? `${note.widthColumns * cellWidth}px` : undefined}
                     aria-hidden="true"
                   >
-                    <span class="mlt-lesson-note-label">{note.label}</span>
+                    {#if section.id === 'name-octaves'}
+                      <span class="mlt-lesson-note-label octave-note-label">
+                        {note.label.charAt(0)}{#if note.label.length > 1}<span
+                          class="octave-note-number"
+                          class:octave-note-number--reveal={note.animateOctaveNumber}
+                        >{note.label.slice(1)}</span>{/if}
+                      </span>
+                    {:else}
+                      <span class="mlt-lesson-note-label">{note.label}</span>
+                    {/if}
                   </span>
                 {/if}
               {/each}
@@ -2275,6 +2287,28 @@
   .pitch-grid-stage { max-width: 100%; }
   .piano-space { --piano-keyboard-height: clamp(5.75rem, 13.5vw, 9rem); height: calc(var(--piano-keyboard-height) + .75rem); padding-top: .75rem; box-sizing: border-box; }
   .piano-reveal { width: 100%; margin-inline: auto; }
+
+  .octave-note-label {
+    display: inline-flex;
+  }
+
+  .octave-note-number {
+    inline-size: 1ch;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .octave-note-number--reveal {
+    animation: reveal-octave-note-number 280ms ease-out both;
+  }
+
+  @keyframes reveal-octave-note-number {
+    from { inline-size: 0; opacity: 0; transform: translateY(0.2em); }
+    to { inline-size: 1ch; opacity: 1; transform: translateY(0); }
+  }
+
+  :global(html[data-reduced-motion="true"]) .octave-note-number--reveal {
+    animation: none;
+  }
 
   .is-paused :global(*) { animation-play-state: paused !important; }
   .lesson-12-scene {

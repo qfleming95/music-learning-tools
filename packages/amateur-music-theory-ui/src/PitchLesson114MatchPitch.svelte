@@ -5,7 +5,8 @@
   import { createLessonQuestion } from '@mlt/lesson-kit';
   const questionNarration = createLessonQuestion(cancelLessonAvatarSpeech, setLessonAvatarThinking);
   import "@mlt/lesson-kit/styles.css";
-  import { lessonGridAppearance, calculateLessonGridLayout, lessonNoteAppearance } from '@mlt/lesson-kit';
+  import { lessonGridAppearance, calculateLessonGridLayout, lessonNoteAppearance, lessonScreenSlide, lessonScreenSlideMs } from '@mlt/lesson-kit';
+  import { shouldReduceMotion } from '@mlt/motion-preference';
   import { createLessonAudioOutput } from '@mlt/lesson-kit';
   import { fullRowData } from '@mlt/pitch-data';
   import { PitchGrid } from '@mlt/ui-components/canvas';
@@ -139,12 +140,12 @@
     cue('first-choice', 'Find the demonstrated match', [
       ['prompt', introductoryPrompt, 'Unlock the grid, speak the prompt, then preview and cycle the source and grid notes just like the later questions.'],
       ['retry', 'If incorrect: “Try again.”', 'Move the source beside the selected note, compare the pair, then retry.'],
-      ['correct', 'If correct: play the matching pair', 'Show the correct match, sound it, and advance to the next question.'],
+      ['correct', 'If correct: play the matching pair', 'Sound the matching pair, then slide the source and grid notes off to the right.'],
     ]),
     ...questions.map((question, index) => cue(question.id, `Match pitch ${index + 1}`, [
-      ['prompt', question.prompt, `Preview ${question.sourceNote}, cycle the grid sounds, and wait for a selection.`],
-      ['retry', 'If incorrect: “Try again.”', 'Animate the selected pair, sound the mismatch, then retry this question.'],
-      ['correct', 'If correct: settle the matching pair', 'Animate the source beside its matching grid note, play the pair, and advance.'],
+      ['prompt', question.prompt, `Slide the notes in from the left, then preview ${question.sourceNote}, cycle the grid sounds, and wait for a selection.`],
+      ['retry', 'If incorrect: “Try again.”', 'Sound the mismatch and move the source note back beneath Grammy for another try.'],
+      ['correct', 'If correct: settle the matching pair', 'Animate the source beside its match, play the pair, and slide all notes off to the right.'],
     ])),
     cue('finish', 'Complete Match the Pitch', [
       ['bravo', '“Bravo!”', 'Speak the completion prompt and advance to the lesson outro.'],
@@ -183,6 +184,7 @@
   let sourceLanded = false;
   let landedBesideGridIndex: number | null = null;
   let sourceFlightNote: SourceFlightNote | null = null;
+  let noteSlide: 'enter-left' | 'exit-right' | null = null;
   let feedbackState: 'success' | 'error' | null = null;
   let sequenceToken = 0;
   let audioContext: AudioContext | null = null;
@@ -199,11 +201,11 @@
   $: visibleGridNotes =
     phase === 'demonstration' ? introductoryNotes
       : phase === 'first-choice' ? firstChoiceNotes
-      : currentQuestion?.gridNotes ?? [];
+      : phase === 'question' ? currentQuestion?.gridNotes ?? [] : [];
   $: visibleSourceNote =
     phase === 'demonstration' || phase === 'first-choice'
       ? introductorySourceNote
-      : currentQuestion?.sourceNote ?? null;
+      : phase === 'question' ? currentQuestion?.sourceNote ?? null : null;
   $: underlinedWords = narrationText === samePitchStatement ? ['pitch'] : [];
   $: layoutGridColumnCount = frameWidth > 0 && frameWidth <= 760 ? 22 : gridColumnCount;
   $: gridLayout = calculateLessonGridLayout({
@@ -280,6 +282,7 @@
     activeGridNoteIndex = null;
     sourceNoteActive = false;
     sourceFlightNote = null;
+    noteSlide = null;
     return sequenceToken;
   }
 
@@ -501,6 +504,13 @@
     });
   }
 
+  async function waitForNoteSlide(token: number): Promise<boolean> {
+    await tick();
+    if (!isCurrentSequence(token)) return false;
+    if (!shouldReduceMotion()) await waitMs(lessonScreenSlideMs);
+    return isCurrentSequence(token);
+  }
+
   async function moveSourceBesideGridNote(
     gridNotes: readonly string[],
     sourceNote: string,
@@ -672,8 +682,9 @@
     }
 
     mark(question.id, 'prompt');
-    await waitMs(260);
-    if (!isCurrentSequence(token)) return;
+    noteSlide = 'enter-left';
+    if (!(await waitForNoteSlide(token))) return;
+    noteSlide = null;
     answerLocked = false;
     await questionNarration.start(() => say(question.prompt, token), () => { answerLocked = false; });
     if (!isCurrentSequence(token)) return;
@@ -748,13 +759,8 @@
       await waitMs(700);
       if (!isCurrentSequence(token)) return;
 
-      if (answerPhase === 'first-choice') {
-        await returnSourceToGrammy(token);
-        if (!isCurrentSequence(token)) return;
-      } else {
-        sourceLanded = false;
-        landedBesideGridIndex = null;
-      }
+      await returnSourceToGrammy(token);
+      if (!isCurrentSequence(token)) return;
 
       feedbackState = null;
       narrationText =
@@ -776,40 +782,27 @@
     feedbackState = 'success';
     const answeredQuestionIndex = questionIndex;
 
-    if (phase === 'first-choice') {
-      if (!sourceLanded) {
-        await moveSourceBesideMatch(gridNotes, sourceNote, token);
-        if (!isCurrentSequence(token)) return;
-      }
-      await playMatchingPair(gridNotes, sourceNote, token);
+    if (phase === 'question') {
+      await say('Correct!', token);
       if (!isCurrentSequence(token)) return;
-      feedbackState = null;
-      await waitMs(900);
-      if (!isCurrentSequence(token)) return;
-      phase = 'transition';
-      sourceLanded = false;
-      landedBesideGridIndex = null;
-      await waitMs(500);
-      if (!isCurrentSequence(token)) return;
-      await startQuestion(0);
-      return;
     }
 
-    await say('Correct!', token);
-    if (!isCurrentSequence(token)) return;
-    await moveSourceBesideMatch(gridNotes, sourceNote, token);
-    if (!isCurrentSequence(token)) return;
+    if (phase === 'question' || !sourceLanded) {
+      await moveSourceBesideMatch(gridNotes, sourceNote, token);
+      if (!isCurrentSequence(token)) return;
+    }
     await playMatchingPair(gridNotes, sourceNote, token);
     if (!isCurrentSequence(token)) return;
     feedbackState = null;
     await waitMs(900);
     if (!isCurrentSequence(token)) return;
+    noteSlide = 'exit-right';
+    if (!(await waitForNoteSlide(token))) return;
     phase = 'transition';
     questionIndex = -1;
     sourceLanded = false;
     landedBesideGridIndex = null;
-    await waitMs(500);
-    if (!isCurrentSequence(token)) return;
+    noteSlide = null;
 
     if (answeredQuestionIndex >= questions.length - 1) {
       await finishLesson(token);
@@ -882,9 +875,10 @@
       on:ready={handleAvatarReady}
     />
 
-    {#if visibleSourceNote && phase !== 'complete'}
+    {#if visibleSourceNote}
       {@const sourceRow = pitchRows[getRowIndex(visibleSourceNote)]}
-      <div class="source-note-wrap" class:is-hidden={sourceLanded || !!sourceFlightNote} aria-hidden={sourceLanded || !!sourceFlightNote} aria-label="Note to match">
+      <div class="source-note-wrap" class:is-hidden={sourceLanded || !!sourceFlightNote} aria-hidden={sourceLanded || !!sourceFlightNote} aria-label="Note to match"
+        use:lessonScreenSlide={{ direction: noteSlide, paused: !isPlaying, replayKey: sequenceToken }}>
         <span
           bind:this={sourceNoteEl}
           class={`mlt-lesson-note match-note match-note--source ${sourceNoteActive ? 'is-active' : ''}`}
@@ -931,7 +925,8 @@
               showColumnGrid={false}
             />
 
-            <div class="match-note-layer">
+            <div class="match-note-layer"
+              use:lessonScreenSlide={{ direction: noteSlide, paused: !isPlaying, replayKey: sequenceToken }}>
               {#each visibleGridNotes as toneNote, index (`${toneNote}-${index}`)}
                 {@const row = pitchRows[getRowIndex(toneNote)]}
                 <button

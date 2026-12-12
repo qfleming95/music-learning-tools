@@ -324,7 +324,7 @@
     if (!isCurrent(token) || currentQuestion?.kind !== 'place' || answerLocked || !isPlaying) return;
     const question = currentQuestion;
     questionNarration.submit(); stopVoices(); cancelPointer(); answerLocked = true;
-    const correct = isScalePlacementCorrect(question.index, midi, column, columns, scaleMidi, false);
+    const correct = isScalePlacementCorrect(question.index, midi, column, columns, scaleMidi);
     attempt = correct ? null : { midi, column };
     if (correct) { notes = createScaleNotes(question.index + 1, 0, plan.tonic); found = [...found, question.index - 1]; }
     mark(activeCue!, correct ? 'correct' : 'retry');
@@ -334,7 +334,8 @@
     } else {
       await playNotes([notes[question.index - 1], correct ? notes[question.index] : { midi, id: 'attempt' }], token);
       if (!isCurrent(token)) return;
-      await say(correct ? 'Correct!' : 'Try again.', token);
+      const retry = column === scaleColumn(question.index, columns) ? 'Try again.' : 'Use the highlighted column. Try again.';
+      await say(correct ? 'Correct!' : retry, token);
       if (!(await wait(correct ? lessonPacing.afterCorrectPlacementMs : lessonPacing.afterRetryMs, token))) return;
     }
     if (correct) { currentQuestion = null; responseResolve?.(true); responseResolve = null; }

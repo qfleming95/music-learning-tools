@@ -6,6 +6,7 @@
   import "@mlt/lesson-kit/styles.css";
   import { lessonNoteAppearance, lessonPacing, lessonScreenSlide, lessonScreenSlideMs, lessonOutsidePlacement } from '@mlt/lesson-kit';
   import { lessonGridAppearance, calculateLessonGridLayout, createLessonAudioOutput } from '@mlt/lesson-kit';
+  import { shouldReduceMotion } from '@mlt/motion-preference';
   import { fullRowData } from '@mlt/pitch-data';
   import { PitchGrid } from '@mlt/ui-components/canvas';
   import type { PitchGridViewport, SingingModeConfig } from '@mlt/ui-components/canvas';
@@ -397,7 +398,9 @@
 
   const cuePlan: LessonCue[] = isMusicalScorePhase
     ? [cue('musical-score', isMusicalOutro ? 'Closing musical example' : 'Opening musical example', [
-        ['play', 'Play the score with the red cursor', 'Sound the score from left to right. Grammy greets during the opening or says goodbye during the closing.'],
+        ['play', 'Play the score with the red cursor', isMusicalOutro
+          ? 'Slide the score in from the left, play it as Grammy says goodbye, and slide the notes off to the right.'
+          : 'Sound the score from left to right while Grammy greets the learner.'],
       ])]
     : startsWithComparison
       ? [
@@ -465,6 +468,7 @@
   let scoreCursor: HTMLDivElement;
   let scoreLayer: HTMLDivElement;
   let scoreCursorAtEnd = false;
+  let scoreNoteSlide: 'enter-left' | 'exit-right' | null = null;
   let scoreColumnWidthPx = pitchGridCellWidth;
   let scoreWidthPx = scoreTotalColumns * pitchGridCellWidth;
   let scoreShapeHeightPx = pitchGridCellHeight;
@@ -1649,6 +1653,7 @@
     scorePreludeRunning = true;
     scorePlaybackVisible = true;
     scoreCursorAtEnd = false;
+    scoreNoteSlide = isMusicalOutro ? 'enter-left' : null;
     complete = false;
     taskIndex = -1;
     interactionEnabled = false;
@@ -1675,8 +1680,9 @@
     // Mount the avatar before dispatching speech, without waiting for its entrance.
     await tick();
     if (!isCurrentSequence(token)) return false;
-    await waitMs(260);
+    await waitMs(isMusicalOutro && !shouldReduceMotion() ? lessonScreenSlideMs : 260);
     if (!isCurrentSequence(token)) return false;
+    scoreNoteSlide = null;
 
     // Gate score timing before scheduling any oscillators. A suspended audio
     // clock would otherwise give notes from successive slots the same start time.
@@ -1727,8 +1733,13 @@
     scoreCursorAtEnd = true;
 
     if (isMusicalOutro) {
-      scorePreludeRunning = false;
       stopTone();
+      scoreNoteSlide = 'exit-right';
+      await tick();
+      if (!isCurrentSequence(token)) return false;
+      if (!shouldReduceMotion()) await waitMs(lessonScreenSlideMs);
+      if (!isCurrentSequence(token)) return false;
+      scorePreludeRunning = false;
       return true;
     }
 
@@ -2288,12 +2299,13 @@
             />
             </div>
 
-            {#if scorePlaybackVisible}
+            {#if scorePlaybackVisible && (!isMusicalOutro || scorePreludeRunning)}
               <div
                 class="score-playback-layer"
                 class:scrolling={scrollsScore}
                 class:at-end={scoreCursorAtEnd}
                 bind:this={scoreLayer}
+                use:lessonScreenSlide={{ direction: scoreNoteSlide, paused: !isPlaying, replayKey: sequenceToken }}
                 style:--score-width={`${scoreWidthPx}px`}
                 style:--score-scroll-end={`${(visibleScoreColumns - scoreTotalColumns) * scoreColumnWidthPx}px`}
                 aria-hidden="true"
@@ -2377,7 +2389,7 @@
                   {/if}
                 {/each}
 
-                <div class="score-playback-cursor" bind:this={scoreCursor} class:at-end={scoreCursorAtEnd}></div>
+                <div class="score-playback-cursor" bind:this={scoreCursor} class:at-end={scoreCursorAtEnd} class:sliding={scoreNoteSlide !== null}></div>
               </div>
             {/if}
 
@@ -2695,6 +2707,10 @@
 
   .score-playback-cursor.at-end {
     transform: translateX(var(--score-width));
+  }
+
+  .score-playback-cursor.sliding {
+    visibility: hidden;
   }
 
   .pitch-field-half {

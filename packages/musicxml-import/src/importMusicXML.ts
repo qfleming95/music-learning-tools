@@ -210,6 +210,9 @@ export function importMusicXML(xml: string, opts: ImportOptions = {}): ImportRes
         }
       }
 
+      if (measureNode.forward !== undefined || measureNode.backup !== undefined) {
+        fail(measureContext, 'MusicXML forward and backup movements are unsupported. Export separate parts with explicit rests.');
+      }
       const noteNodes = asArray<unknown>(measureNode.note)
         .map(asObject)
         .filter((node): node is AnyObject => Boolean(node));
@@ -405,12 +408,11 @@ function processNote(args: {
   const durationDivisions = parseInteger(durationRaw, 'duration', context, { min: 1 });
 
   updateTupletNestingState(noteNode, stream, warnings, context);
-  const tupletRatio = getTupletRatio(noteNode, options, context);
+  getTupletRatio(noteNode, options, context);
   const durTicks = durationDivisionsToTicks(
     durationDivisions,
     divisions,
     ppq,
-    tupletRatio,
     warnings,
     context
   );
@@ -623,12 +625,11 @@ function durationDivisionsToTicks(
   durationDivisions: number,
   divisions: number,
   ppq: number,
-  tupletRatio: { normalNotes: number; actualNotes: number },
   warnings: ImportWarning[],
   context: ParseContext
 ): number {
   const rawTicks =
-    (durationDivisions * ppq * tupletRatio.normalNotes) / (divisions * tupletRatio.actualNotes);
+    durationDivisions * ppq / divisions;
   if (!Number.isFinite(rawTicks) || rawTicks <= 0) {
     fail(context, `Invalid computed duration in ticks (${rawTicks}).`);
   }

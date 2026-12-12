@@ -9,7 +9,7 @@ export function prepareGrammySpeech(text: string): string {
     .replace(/\ba(?=\s)/g, 'uh')
     .replace(sentenceOpeningArticle, '$1Uh')
     .replace(pitchA, (_, accidental: string | undefined, accidentalOctave: string | undefined, octave: string | undefined) =>
-      ['ayy', accidental ? (accidental === '♭' || accidental === 'b' ? 'flat' : 'sharp') : '', accidentalOctave ?? octave]
+      ['ay', accidental ? (accidental === '♭' || accidental === 'b' ? 'flat' : 'sharp') : '', accidentalOctave ?? octave]
         .filter(Boolean).join(' '))
     .replace(/\boctave(s?)\b/gi, (_, plural: string) => `ock-tiv${plural.toLowerCase()}`);
 }

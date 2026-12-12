@@ -2,14 +2,14 @@
 
 ## Design policy for pronouncing pitch A
 
-Grammy says the pitch name **A** with the long “ayy” sound, including
+Grammy says the pitch name **A** with the long A sound in “day,” including
 accidentals, octave numbers, and lists of pitches. The article **a** uses
 the unstressed “uh” sound. Write pitch names with a capital letter and pass
 standard spellings to `speakWithLessonAvatar`. Its shared
 `prepareGrammySpeech` formatter handles pronunciation for every lesson.
 Keep pronunciation spellings out of bubbles and pitch-grid labels.
 
-## Design policy for note entrances
+## Design policy for note entrances and exits
 
 Slide every newly introduced lesson note onto the screen, including examples,
 question references, and answer feedback. Use a left-edge entrance by default
@@ -17,9 +17,15 @@ and reuse `lessonScreenSlide` from `@mlt/lesson-kit`. Keep existing notes in
 place when they gain a label or highlight. Wait for arrival before asking the
 learner to act on the note or sounding it as an example or answer.
 
-Pause entrances with the lesson. Restore notes already visible at an Inspector
-checkpoint in place and honor reduced-motion preferences. Pointer previews
-follow the pointer, and notes in a scrolling score enter with the score.
+When an example or question ends, slide its departing notes off the right
+screen edge with `lessonScreenSlide`. Keep related notes together through the
+exit, including a reference note that has moved beside its answer. Remove
+departing notes only after they leave the viewport. Notes that carry forward
+stay in place. A score can enter and exit as a group, and pointer previews
+follow the pointer during a placement gesture.
+
+Pause slides with the lesson, honor reduced-motion preferences, and restore
+notes already visible at an Inspector checkpoint in place.
 
 ## Design policy for free placement
 

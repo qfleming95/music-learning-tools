@@ -58,7 +58,7 @@ function createHandoffState() {
       // First check URL params to see if we came from a handoff
       const handoffInfo = checkForHandoff();
 
-      if (!handoffInfo) {
+      if (!handoffInfo?.handoffId || handoffInfo.direction !== 'student-notation-to-singing-trainer') {
         return false;
       }
 
@@ -67,7 +67,7 @@ function createHandoffState() {
 
       try {
         // Try to read and consume the snapshot from the handoff slot
-        const snapshot = await consumeHandoffSlot();
+        const snapshot = await consumeHandoffSlot(handoffInfo.handoffId, 'student-notation');
 
         if (!snapshot) {
           state.error = 'Handoff data expired or not found. Please try exporting again.';
@@ -191,7 +191,8 @@ function createHandoffState() {
 
       // Create a modified snapshot for return
       const returnSnapshot: SingingTrainerSnapshot = {
-        ...state.snapshot,
+        ...$state.snapshot(state.snapshot),
+        transpositionSemitones: state.transpositionSemitones,
         sourceApp: 'singing-trainer',
         createdAt: Date.now(),
         // Apply transposition to all voices
@@ -205,11 +206,12 @@ function createHandoffState() {
       };
 
       try {
-        const handoffId = await writeHandoffSlot(returnSnapshot);
+        const handoffId = await writeHandoffSlot($state.snapshot(returnSnapshot));
         console.log('[HandoffState] Handoff slot written for return', handoffId);
         navigateToStudentNotation(handoffId);
       } catch (error) {
         console.error('[HandoffState] Failed to write return handoff', error);
+        state.error = 'Could not save the return score. Please try again.';
       }
     },
 

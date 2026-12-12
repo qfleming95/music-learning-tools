@@ -10,8 +10,14 @@ import { linesSpacesCues, getLinesSpacesCheckpoint } from '../src/linesSpacesCue
 // Execute the scene's actual sequencing functions with audio/DOM boundaries
 // injected. This checks teaching order and cancellation without a browser.
 const component = await readFile(new URL('../src/PitchLesson112HighLow.svelte', import.meta.url), 'utf8');
-const script = ts.createSourceFile('scene.ts', component.split('<script lang="ts">')[1].split('</script>')[0], ts.ScriptTarget.Latest, true);
-function sequencingFunction(name: string, environment: Record<string, unknown>, helpers: string[] = []) {
+const matchComponent = await readFile(new URL('../src/PitchLesson114MatchPitch.svelte', import.meta.url), 'utf8');
+function componentScript(source: string) {
+  const script = source.split('<script lang="ts">')[1].split('</script>')[0];
+  return ts.createSourceFile('scene.ts', script, ts.ScriptTarget.Latest, true);
+}
+const highLowScript = componentScript(component);
+const matchScript = componentScript(matchComponent);
+function sequencingFunction(name: string, environment: Record<string, unknown>, helpers: string[] = [], script = highLowScript) {
   const declarations = [name, ...helpers].map(id => {
     const declaration = script.statements.find(item => ts.isFunctionDeclaration(item) && item.name?.text === id);
     assert.ok(declaration, `Missing scene function ${id}`);
@@ -156,6 +162,61 @@ test('both 1.1.1 dragging segments enter from the left, exit after playback, and
   assert.equal(linesSpacesCues.find(item => item.id === 'drag-to-line')!.timing.leadIn, 650);
 });
 
+function matchEnvironment(index: number, cancelExit = false) {
+  const events: string[] = [];
+  const questions = ['B4', 'C5'].map((sourceNote, i) => ({
+    id: `match-${i + 1}`, gridNotes: [sourceNote, 'A4'], sourceNote, prompt: `Question ${i + 1}`,
+  }));
+  let token = 0;
+  const environment: Record<string, unknown> = {
+    isPlaying: true, answerLocked: false, sourceLanded: false,
+    phase: index < 0 ? 'first-choice' : 'question', questionIndex: index,
+    firstChoiceNotes: ['F4', 'A4'], introductorySourceNote: 'F4', questions,
+    get currentQuestion() { return questions[Number(environment.questionIndex)]; },
+    beginSequence: () => ++token, isCurrentSequence: (current: number) => current === token,
+    getCorrectIndex: () => 0,
+    mark: (cue: string, action: string) => events.push(`${cue}/${action}`),
+    moveSourceBesideMatch: async () => { environment.sourceLanded = true; },
+    playMatchingPair: async () => { events.push('play-pair'); },
+    say: async (line: string) => { events.push(line); },
+    questionNarration: { submit() {}, start: (speak: () => Promise<void>) => speak() },
+    playSourcePreview: async () => { events.push('preview'); },
+    runQuestionCycle() {}, tick: async () => {},
+    lessonScreenSlideMs: 650, shouldReduceMotion: () => false,
+    waitMs: async (ms: number) => {
+      if (ms !== 650) return;
+      assert.equal(environment.answerLocked, true);
+      events.push(String(environment.noteSlide));
+      if (environment.noteSlide === 'exit-right') {
+        assert.equal(environment.sourceLanded, true);
+        assert.equal(environment.questionIndex, index);
+        if (cancelExit) token++;
+      }
+    },
+    inspector: undefined, onComplete: () => { events.push('outro'); },
+  };
+  const answer = sequencingFunction('handleGridNoteClick', environment, ['waitForNoteSlide', 'startQuestion', 'finishLesson'], matchScript);
+  return { answer, events, environment };
+}
+
+test('the demonstrated and later correct matches exit before the next set enters', async () => {
+  for (const index of [-1, 0]) {
+    const { answer, events, environment } = matchEnvironment(index);
+    await answer(0);
+    assert.deepEqual(events.slice(-6), ['play-pair', 'exit-right', `match-${index + 2}/prompt`, 'enter-left', `Question ${index + 2}`, 'preview']);
+    assert.equal(environment.answerLocked, false);
+  }
+});
+
+test('the final match exits before Bravo, and a canceled exit cannot start the outro', async () => {
+  const final = matchEnvironment(1);
+  await final.answer(0);
+  assert.deepEqual(final.events.slice(-5), ['play-pair', 'exit-right', 'finish/bravo', 'Bravo!', 'outro']);
+  const canceled = matchEnvironment(1, true);
+  await canceled.answer(0);
+  assert.equal(canceled.events.at(-1), 'exit-right');
+});
+
 function scoreEnvironment(outro = true) {
   const events: string[] = [];
   let now = 0;
@@ -174,9 +235,15 @@ function scoreEnvironment(outro = true) {
     scoreTotalSlots: 4, scoreTotalColumns: 2, scorePlaybackSlotDurationMs: 100,
     scorePlaybackEventsBySlot: new Map(Array.from({ length: 4 }, (_, slot) => [slot, [{ frequency: slot, durationMs: 90 }]])),
     beginSequence: () => 1, isCurrentSequence: () => valid, mark() {},
-    clearIntroExampleNotes() {}, stopTone() {},
-    tick: async () => { mounted = true; events.push('mounted'); },
-    waitMs: async (ms: number) => { now += ms + 5; },
+    clearIntroExampleNotes() {}, stopTone() {}, lessonScreenSlideMs: 650, shouldReduceMotion: () => false,
+    tick: async () => { mounted = true; if (environment.scoreNoteSlide !== 'exit-right') events.push('mounted'); },
+    waitMs: async (ms: number) => {
+      if (ms === 650) {
+        assert.equal(environment.scorePreludeRunning, true);
+        events.push(String(environment.scoreNoteSlide));
+      }
+      now += ms + 5;
+    },
     startScoreCursorAnimation: () => { origin = now; events.push('playback-start'); },
     stopScoreCursorAnimation: () => events.push('playback-end'),
     startVoice: (_context: unknown, slot: number, _duration: number, _gain: number, _token: number,
@@ -196,13 +263,14 @@ function scoreEnvironment(outro = true) {
   return { environment, events, starts, speechTime: () => speechAt, cancel: () => { valid = false; } };
 }
 
-test('closing goodbye starts with playback while Grammy is still entering and does not block the score', async () => {
+test('the closing score slides in, plays with the nonblocking goodbye, and slides out before completion', async () => {
   const { environment, events } = scoreEnvironment();
   assert.equal(environment.avatarReady, false);
   const result = await sequencingFunction('playScorePreludeSequence', environment, ['sayDuringScorePrelude'])();
   assert.equal(result, true);
-  assert.deepEqual(events, ['mounted', 'playback-start', 'speech:See you next time!:false',
-    'note:0', 'note:1', 'note:2', 'note:3', 'playback-end']);
+  assert.deepEqual(events, ['mounted', 'enter-left', 'playback-start', 'speech:See you next time!:false',
+    'note:0', 'note:1', 'note:2', 'note:3', 'playback-end', 'exit-right']);
+  assert.equal(environment.scorePreludeRunning, false);
   assert.equal(environment.narrationText, 'See you next time!');
 });
 

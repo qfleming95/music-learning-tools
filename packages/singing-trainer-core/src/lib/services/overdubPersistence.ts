@@ -125,6 +125,14 @@ export async function saveOverdubSnapshot(snapshot: PersistedProjectSnapshot): P
     savedAt: new Date().toISOString(),
     project,
   };
+  const previous = projectStore.get(project.id);
+  previous.onsuccess = () => {
+    const prior = previous.result as ProjectRecord | undefined;
+    if (!prior) return;
+    for (const id of getAllTakeIds(prior.project)) {
+      if (!activeTakeIds.has(id)) audioStore.delete(id);
+    }
+  };
   projectStore.put(projectRecord);
 
   for (const takeId of activeTakeIds) {
@@ -135,17 +143,6 @@ export async function saveOverdubSnapshot(snapshot: PersistedProjectSnapshot): P
 
   await transactionDone(writeTx);
 
-  // Prune audio blobs no longer referenced by this project.
-  const pruneTx = db.transaction(AUDIO_STORE, 'readwrite');
-  const pruneStore = pruneTx.objectStore(AUDIO_STORE);
-  const allAudioKeys = await requestToPromise(pruneStore.getAllKeys());
-  for (const key of allAudioKeys) {
-    if (typeof key !== 'string') continue;
-    if (!activeTakeIds.has(key)) {
-      pruneStore.delete(key);
-    }
-  }
-  await transactionDone(pruneTx);
 }
 
 export async function loadOverdubSnapshot(projectId: string): Promise<PersistedProjectSnapshot | null> {

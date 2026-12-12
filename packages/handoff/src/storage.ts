@@ -11,6 +11,7 @@
  * - Slot auto-expires after 5 minutes to prevent stale data.
  */
 
+import { SNAPSHOT_SCHEMA_VERSION } from './types.js';
 import type { SingingTrainerSnapshot, HandoffSlotData } from './types.js';
 
 // ============================================================================
@@ -51,315 +52,125 @@ function openDatabase(): Promise<IDBDatabase> {
   });
 }
 
-/**
- * Check if IndexedDB is available and working.
- */
-async function isIndexedDBAvailable(): Promise<boolean> {
-  if (typeof indexedDB === 'undefined') {
-    return false;
-  }
-
-  try {
-    const db = await openDatabase();
-    db.close();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// ============================================================================
-// Generate Unique ID
-// ============================================================================
-
-/**
- * Generate a unique handoff ID.
- */
 export function generateHandoffId(): string {
   const timestamp = Date.now().toString(36);
   const random = Math.random().toString(36).substring(2, 10);
   return `handoff-${timestamp}-${random}`;
 }
 
-// ============================================================================
-// Write to Handoff Slot
-// ============================================================================
-
-/**
- * Write a snapshot to the handoff slot using IndexedDB.
- */
-async function writeToIndexedDB(data: HandoffSlotData): Promise<void> {
+// A transfer is keyed by the URL id. Never clear another tab's pending score.
+async function transaction<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore, done: (value: T) => void) => void,
+): Promise<T> {
   const db = await openDatabase();
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readwrite');
-    const store = transaction.objectStore(STORE_NAME);
-
-    // Clear any existing slots first
-    const clearRequest = store.clear();
-
-    clearRequest.onsuccess = () => {
-      const addRequest = store.add(data);
-
-      addRequest.onsuccess = () => {
-        resolve();
-      };
-
-      addRequest.onerror = () => {
-        reject(new Error('Failed to write to IndexedDB'));
-      };
-    };
-
-    clearRequest.onerror = () => {
-      reject(new Error('Failed to clear IndexedDB'));
-    };
-
-    transaction.oncomplete = () => {
-      db.close();
-    };
-  });
-}
-
-/**
- * Write a snapshot to the handoff slot using localStorage fallback.
- */
-function writeToLocalStorage(data: HandoffSlotData): void {
   try {
-    const serialized = JSON.stringify(data);
-    localStorage.setItem(STORAGE_KEY, serialized);
-  } catch (error) {
-    throw new Error(`Failed to write to localStorage: ${error}`);
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, mode);
+      let result: T;
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = tx.onerror = () => reject(tx.error ?? new Error('Handoff storage failed'));
+      run(tx.objectStore(STORE_NAME), value => { result = value; });
+    });
+  } finally {
+    db.close();
   }
 }
 
-/**
- * Write a snapshot to the handoff slot.
- * Uses IndexedDB with localStorage fallback.
- *
- * @param snapshot The snapshot to store
- * @returns The handoff ID for reference
- */
+function fresh(data: HandoffSlotData): boolean {
+  return Date.now() - data.writtenAt <= SLOT_EXPIRY_MS;
+}
+
+function localSlots(): HandoffSlotData[] {
+  const slots: HandoffSlotData[] = [];
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (!key || (key !== STORAGE_KEY && !key.startsWith(STORAGE_KEY + ':'))) continue;
+      try {
+        const entry = JSON.parse(localStorage.getItem(key) ?? 'null') as HandoffSlotData;
+        if (entry?.handoffId && fresh(entry)) slots.push(entry);
+        else localStorage.removeItem(key);
+      } catch { /* Ignore malformed entries. */ }
+    }
+  } catch { /* Storage may be disabled. */ }
+  return slots;
+}
+
 export async function writeHandoffSlot(snapshot: SingingTrainerSnapshot): Promise<string> {
   const handoffId = generateHandoffId();
-  const data: HandoffSlotData = {
-    snapshot,
-    writtenAt: Date.now(),
-    handoffId,
-  };
-
-  const useIndexedDB = await isIndexedDBAvailable();
-
-  if (useIndexedDB) {
-    try {
-      await writeToIndexedDB(data);
-      return handoffId;
-    } catch {
-      // Fall back to localStorage
-      writeToLocalStorage(data);
-      return handoffId;
-    }
-  } else {
-    writeToLocalStorage(data);
-    return handoffId;
-  }
-}
-
-// ============================================================================
-// Read from Handoff Slot
-// ============================================================================
-
-/**
- * Read from IndexedDB handoff slot.
- */
-async function readFromIndexedDB(): Promise<HandoffSlotData | null> {
-  const db = await openDatabase();
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readonly');
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.getAll();
-
-    request.onsuccess = () => {
-      const results = request.result as HandoffSlotData[];
-      if (results.length > 0) {
-        // Return the most recent one
-        resolve(results[results.length - 1]);
-      } else {
-        resolve(null);
-      }
-    };
-
-    request.onerror = () => {
-      reject(new Error('Failed to read from IndexedDB'));
-    };
-
-    transaction.oncomplete = () => {
-      db.close();
-    };
-  });
-}
-
-/**
- * Read from localStorage handoff slot.
- */
-function readFromLocalStorage(): HandoffSlotData | null {
+  const data = { snapshot, writtenAt: Date.now(), handoffId };
+  localSlots();
   try {
-    const serialized = localStorage.getItem(STORAGE_KEY);
-    if (!serialized) {
-      return null;
-    }
-    return JSON.parse(serialized) as HandoffSlotData;
+    await transaction<void>('readwrite', store => {
+      store.add(data);
+      const cursor = store.openCursor();
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        if (!fresh(row.value)) row.delete();
+        row.continue();
+      };
+    });
   } catch {
-    return null;
+    localStorage.setItem(STORAGE_KEY + ':' + handoffId, JSON.stringify(data));
   }
+  return handoffId;
 }
 
-/**
- * Read the snapshot from the handoff slot.
- * Does NOT clear the slot (use clearHandoffSlot separately).
- *
- * @returns The snapshot or null if no slot exists or expired
- */
-export async function readHandoffSlot(): Promise<SingingTrainerSnapshot | null> {
-  const useIndexedDB = await isIndexedDBAvailable();
-
-  let data: HandoffSlotData | null = null;
-
-  if (useIndexedDB) {
-    try {
-      data = await readFromIndexedDB();
-    } catch {
-      // Fall back to localStorage
-      data = readFromLocalStorage();
-    }
-  } else {
-    data = readFromLocalStorage();
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  // Check expiry
-  const age = Date.now() - data.writtenAt;
-  if (age > SLOT_EXPIRY_MS) {
-    // Slot expired, clear it
-    await clearHandoffSlot();
-    return null;
-  }
-
-  return data.snapshot;
-}
-
-/**
- * Read the full handoff slot data including metadata.
- *
- * @returns The full slot data or null
- */
-export async function readHandoffSlotData(): Promise<HandoffSlotData | null> {
-  const useIndexedDB = await isIndexedDBAvailable();
-
-  let data: HandoffSlotData | null = null;
-
-  if (useIndexedDB) {
-    try {
-      data = await readFromIndexedDB();
-    } catch {
-      data = readFromLocalStorage();
-    }
-  } else {
-    data = readFromLocalStorage();
-  }
-
-  if (!data) {
-    return null;
-  }
-
-  // Check expiry
-  const age = Date.now() - data.writtenAt;
-  if (age > SLOT_EXPIRY_MS) {
-    await clearHandoffSlot();
-    return null;
-  }
-
-  return data;
-}
-
-// ============================================================================
-// Clear Handoff Slot
-// ============================================================================
-
-/**
- * Clear IndexedDB handoff slot.
- */
-async function clearIndexedDB(): Promise<void> {
-  const db = await openDatabase();
-
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, 'readwrite');
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.clear();
-
-    request.onsuccess = () => {
-      resolve();
-    };
-
-    request.onerror = () => {
-      reject(new Error('Failed to clear IndexedDB'));
-    };
-
-    transaction.oncomplete = () => {
-      db.close();
-    };
-  });
-}
-
-/**
- * Clear localStorage handoff slot.
- */
-function clearLocalStorage(): void {
+export async function readHandoffSlotData(id?: string): Promise<HandoffSlotData | null> {
+  const slots = localSlots();
   try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore errors
-  }
+    const records = await transaction<HandoffSlotData[]>('readonly', (store, done) => {
+      const request = store.getAll(id);
+      request.onsuccess = () => done(request.result);
+    });
+    slots.push(...records);
+  } catch { /* Local fallback is still available. */ }
+  return slots.filter(slot => (!id || slot.handoffId === id) && fresh(slot))
+    .sort((a, b) => b.writtenAt - a.writtenAt)[0] ?? null;
 }
 
-/**
- * Clear the handoff slot.
- * Should be called after successfully reading and importing the snapshot.
- */
-export async function clearHandoffSlot(): Promise<void> {
-  const useIndexedDB = await isIndexedDBAvailable();
-
-  // Clear both to be safe
-  clearLocalStorage();
-
-  if (useIndexedDB) {
-    try {
-      await clearIndexedDB();
-    } catch {
-      // Already cleared localStorage, ignore IndexedDB errors
-    }
-  }
+export async function readHandoffSlot(id?: string): Promise<SingingTrainerSnapshot | null> {
+  return (await readHandoffSlotData(id))?.snapshot ?? null;
 }
 
-// ============================================================================
-// Convenience: Read and Clear
-// ============================================================================
+export async function clearHandoffSlot(id?: string): Promise<void> {
+  const key = id ?? (await readHandoffSlotData())?.handoffId;
+  if (!key) return;
+  try {
+    localStorage.removeItem(STORAGE_KEY + ':' + key);
+    const legacy = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+    if (legacy?.handoffId === key) localStorage.removeItem(STORAGE_KEY);
+  } catch { /* Local storage can be unavailable. */ }
+  try {
+    await transaction<void>('readwrite', store => { store.delete(key); });
+  } catch { /* The slot also expires automatically. */ }
+}
 
-/**
- * Read the snapshot from the handoff slot and immediately clear it.
- * This is the typical pattern for the receiving app.
- *
- * @returns The snapshot or null if no slot exists
- */
-export async function consumeHandoffSlot(): Promise<SingingTrainerSnapshot | null> {
-  const snapshot = await readHandoffSlot();
-
-  if (snapshot) {
-    await clearHandoffSlot();
-  }
-
-  return snapshot;
+export async function consumeHandoffSlot(
+  id?: string,
+  source?: SingingTrainerSnapshot['sourceApp'],
+): Promise<SingingTrainerSnapshot | null> {
+  const key = id ?? (await readHandoffSlotData())?.handoffId;
+  if (!key) return null;
+  const valid = (slot?: HandoffSlotData) => slot && fresh(slot) &&
+    (!source || slot.snapshot?.sourceApp === source) &&
+    slot.snapshot?.schemaVersion === SNAPSHOT_SCHEMA_VERSION;
+  try {
+    const snapshot = await transaction<SingingTrainerSnapshot | null>('readwrite', (store, done) => {
+      const request = store.get(key);
+      request.onsuccess = () => {
+        if (!valid(request.result)) return done(null);
+        store.delete(key);
+        done(request.result.snapshot);
+      };
+    });
+    if (snapshot) return snapshot;
+  } catch { /* Try a local-only transfer. */ }
+  const slot = localSlots().find(item => item.handoffId === key);
+  if (!slot || !valid(slot)) return null;
+  localStorage.removeItem(STORAGE_KEY + ':' + key);
+  if (localStorage.getItem(STORAGE_KEY) === JSON.stringify(slot)) localStorage.removeItem(STORAGE_KEY);
+  return slot.snapshot;
 }

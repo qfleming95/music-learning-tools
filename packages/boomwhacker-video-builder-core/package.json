@@ -14,6 +14,7 @@
   },
   "files": ["src"],
   "scripts": {
+    "test": "node tests/run-tests.mjs",
     "typecheck": "tsc --noEmit -p ./tsconfig.json"
   },
   "dependencies": {

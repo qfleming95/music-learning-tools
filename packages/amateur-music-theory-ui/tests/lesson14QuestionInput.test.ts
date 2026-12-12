@@ -12,7 +12,7 @@ import {
 // Run the component's actual interaction functions without browser automation.
 const source = await readFile(new URL('../src/PitchLesson14Section.svelte', import.meta.url), 'utf8');
 const script = ts.createSourceFile('scene.ts', source.split('<script lang="ts">')[1].split('</script>')[0], ts.ScriptTarget.Latest, true);
-const names = ['questionStep', 'openQuestion', 'queuePairFeedback', 'choose', 'submitPlacement', 'say', 'reset', 'playNote', 'releaseVoice', 'initialPreview', 'keyboard'];
+const names = ['speak', 'advancesImmediately', 'questionStep', 'openQuestion', 'queuePairFeedback', 'choose', 'submitPlacement', 'say', 'reset', 'playNote', 'releaseVoice', 'initialPreview', 'keyboard'];
 const declarations = names.map(name => {
   const node = script.statements.find(item => ts.isFunctionDeclaration(item) && item.name?.text === name);
   assert.ok(node, `Missing ${name}`);
@@ -35,7 +35,7 @@ function harness() {
   const speechDone = deferred<void>();
   const environment = {
     sequence: 1, disposed: false, isPlaying: true, answerLocked: true, currentQuestion: null as Question | null,
-    continuousFinding: true, pairFeedback: Promise.resolve(), pairFeedbackPending: false, notesEntering: false, notesVersion: 0,
+    findsPairs: true, continuousFinding: true, pairFeedback: Promise.resolve(), pairFeedbackPending: false, notesEntering: false, notesVersion: 0,
     notes: createScaleNotes(), found: [] as number[], activePair: null as number | null, selected: null as number | null,
     preview: null as { midi: number; column: number } | null, attempt: null, activeCue: 'first', responseResolve: null, complete: false,
     narration: '', columns: 20, volume: 72, voices: new Set(), lessonPacing,

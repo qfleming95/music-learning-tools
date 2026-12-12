@@ -3,7 +3,7 @@ import type { TransportConfig, TransportServiceInstance, TransportState } from '
 
 const audio = vi.hoisted(() => ({
   transport: {
-    bpm: { value: 120 }, seconds: 0, loop: false, loopStart: 0, loopEnd: 4, state: 'started',
+    toTicks: (seconds: number) => seconds * 384, bpm: { value: 120 }, seconds: 0, loop: false, loopStart: 0, loopEnd: 4, state: 'started',
     start: vi.fn(), stop: vi.fn(), cancel: vi.fn(), pause: vi.fn(), on: vi.fn(), off: vi.fn(), schedule: vi.fn()
   }
 }));
@@ -14,7 +14,8 @@ vi.mock('tone', () => ({
   Time: (value: number) => ({ toSeconds: () => value }),
   Draw: { schedule: (callback: () => void) => callback(), cancel: vi.fn() }
 }));
-vi.mock('../src/transport/timeMapCalculator.js', () => ({
+vi.mock('../src/transport/timeMapCalculator.js', async importOriginal => ({
+  ...await importOriginal<typeof import('../src/transport/timeMapCalculator')>(),
   createTimeMapCalculator: () => ({
     calculate() {}, getMusicalEndTime: () => 4, getTimeMap: () => [0, 1, 2, 3, 4],
     setLoopBounds() {}, getConfiguredLoopBounds: () => ({ loopEnd: 4 }),

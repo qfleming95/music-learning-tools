@@ -19,20 +19,20 @@ export async function saveBlobFile(
   blob: Blob,
   fileName: string,
   descriptor: SaveTypeDescriptor,
-): Promise<void> {
+): Promise<boolean> {
   try {
     const picker = (window as Window & {
       showSaveFilePicker?: (options: Record<string, unknown>) => Promise<{
         createWritable: () => Promise<{
-          write: (data: Blob) => Promise<void>;
-          close: () => Promise<void>;
+          write: (data: Blob) => Promise<boolean>;
+          close: () => Promise<boolean>;
         }>;
       }>;
     }).showSaveFilePicker;
 
     if (!picker) {
       downloadBlob(blob, fileName);
-      return;
+      return true;
     }
 
     const handle = await picker({
@@ -49,12 +49,14 @@ export async function saveBlobFile(
     const writable = await handle.createWritable();
     await writable.write(blob);
     await writable.close();
+    return true;
   } catch (error) {
     const maybeAbortError = error as { name?: string };
     if (maybeAbortError?.name === 'AbortError') {
-      return;
+      return false;
     }
     downloadBlob(blob, fileName);
+    return true;
   }
 }
 
@@ -62,9 +64,9 @@ export async function saveTextFile(
   text: string,
   fileName: string,
   descriptor: SaveTypeDescriptor,
-): Promise<void> {
+): Promise<boolean> {
   const blob = new Blob([text], { type: descriptor.mimeType });
-  await saveBlobFile(blob, fileName, descriptor);
+  return saveBlobFile(blob, fileName, descriptor);
 }
 
 export async function readFileAsDataUrl(file: File): Promise<string> {

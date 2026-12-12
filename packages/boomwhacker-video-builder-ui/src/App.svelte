@@ -366,7 +366,7 @@
   }
 
   function getProjectAudioToken(projectId: string): string {
-    return `project-audio:${projectId}`;
+    return `project-audio:${projectId}:${createNoteId()}`;
   }
 
   function replaceAudioPreviewUrl(nextUrl: string | null): void {
@@ -747,7 +747,7 @@
         return null;
       }
 
-      return hydrateProjectAudioFromBlob(projectAudio, storedFile);
+      return await hydrateProjectAudioFromBlob(projectAudio, storedFile);
     } catch (error) {
       console.warn('Boomwhacker Video Builder local audio restore failed.', error);
       return null;
@@ -1697,11 +1697,11 @@
         }, 'image/png');
       });
 
-      await saveBlobFile(blob, getExportFrameFileName(), {
+      if (!await saveBlobFile(blob, getExportFrameFileName(), {
         description: 'Boomwhacker Video Builder Export Frame',
         mimeType: 'image/png',
         extensions: ['.png'],
-      });
+      })) { statusMessage = 'Save cancelled.'; return; }
       statusMessage = `Saved ${getExportFrameFileName()}.`;
     } catch (error) {
       console.error('Boomwhacker Video Builder export frame save failed.', error);
@@ -1737,11 +1737,11 @@
       });
 
       const fileName = getExportVideoFileName(result.container.extension);
-      await saveBlobFile(result.blob, fileName, {
+      if (!await saveBlobFile(result.blob, fileName, {
         description: result.container.description,
         mimeType: result.container.saveMimeType,
         extensions: [result.container.extension],
-      });
+      })) { statusMessage = 'Save cancelled.'; return; }
 
       const warningSuffix = result.warnings.length > 0 ? ` ${result.warnings.join(' ')}` : '';
       statusMessage = `Saved ${fileName} as ${result.container.label}.${warningSuffix}`;
@@ -3104,7 +3104,7 @@
         },
       };
       const hydratedAudio = nextProject.audio
-        ? await hydrateProjectAudioFromLocalStore(nextProject.audio) ?? await hydrateProjectAudio(nextProject.audio)
+        ? await hydrateProjectAudio(nextProject.audio) ?? await hydrateProjectAudioFromLocalStore(nextProject.audio)
         : null;
       const loadStatus = hydratedAudio || !hydratedProject.audio
         ? successMessage
@@ -3133,7 +3133,7 @@
     try {
       const savedProject = touchProject(project);
       project = savedProject;
-      await saveTextFile(
+      if (!await saveTextFile(
         serializeBoomwhackerVideoBuilderProject(savedProject),
         getProjectFileName(),
         {
@@ -3141,7 +3141,7 @@
           mimeType: 'application/json',
           extensions: ['.json'],
         },
-      );
+      )) { statusMessage = 'Save cancelled.'; return; }
       statusMessage = `Saved ${getProjectFileName()}.`;
     } catch (error) {
       console.error('Boomwhacker Video Builder save failed.', error);

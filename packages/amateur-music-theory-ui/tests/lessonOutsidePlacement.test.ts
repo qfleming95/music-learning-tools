@@ -26,6 +26,7 @@ function functions(component: string, names: string[], environment: Record<strin
 function environment() {
   const captured = new Set<number>();
   return {
+    plan: { lowMidi: 60, highMidi: 72 },
     pointerId: null, preview: null, answerLocked: false, isPlaying: true,
     currentQuestion: { kind: 'place' }, columns: 28, rowCount: 25, snapLessonPlacement, fullRowData,
     firstRow: fullRowData.findIndex(row => row.midi === 81),

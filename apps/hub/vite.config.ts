@@ -6,7 +6,6 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const repoName = process.env.GITHUB_REPOSITORY?.split('/')[1]
-const require = createRequire(import.meta.url)
 const base =
   process.env.BASE_URL ??
   (process.env.GITHUB_ACTIONS && repoName ? `/${repoName}/` : '/')
@@ -15,7 +14,7 @@ const base =
 const studentNotationUiPkg = fileURLToPath(new URL('../../packages/student-notation-ui', import.meta.url))
 const studentNotationUiSrc = resolve(studentNotationUiPkg, 'src')
 const tempoControlsUiSrc = fileURLToPath(new URL('../../packages/tempo-controls-ui/src/index.ts', import.meta.url))
-const tonePkg = dirname(require.resolve('tone/package.json'))
+const tonePkg = dirname(createRequire(resolve(studentNotationUiPkg, 'package.json')).resolve('tone/package.json'))
 
 // https://vite.dev/config/
 export default defineConfig({

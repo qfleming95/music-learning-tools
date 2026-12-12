@@ -5,10 +5,9 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
 const studentNotationUiPkg = resolve(__dirname, '../../packages/student-notation-ui');
 const studentNotationUiSrc = resolve(studentNotationUiPkg, 'src');
-const tonePkg = dirname(require.resolve('tone/package.json'));
+const tonePkg = dirname(createRequire(resolve(studentNotationUiPkg, 'package.json')).resolve('tone/package.json'));
 
 const normalizeBase = (value?: string) => {
   if (!value) return '/';

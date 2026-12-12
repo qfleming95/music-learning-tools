@@ -10,7 +10,7 @@
  * 4. Packages must NOT depend on apps
  */
 
-import { readFileSync, readdirSync, statSync } from 'fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -51,16 +51,10 @@ const APP_PACKAGE_NAMES = [
 ];
 
 // Simple app names (allowed in apps/ but nowhere else)
-const SIMPLE_APP_NAMES = [
-  'amateur-music-theory',
-  'singing-trainer',
-  'student-notation',
-  'simple-notation',
-  'diatonic-compass',
-  'audiationer-trainer',
-  'visual-metronome',
-  'hub',
-];
+const appsDir = join(rootDir, 'apps');
+const SIMPLE_APP_NAMES = readdirSync(appsDir, { withFileTypes: true })
+  .filter(entry => entry.isDirectory())
+  .map(entry => JSON.parse(readFileSync(join(appsDir, entry.name, 'package.json'), 'utf8').trim()).name);
 
 const errors = [];
 
@@ -74,11 +68,22 @@ function checkPackageJson(filePath) {
   const isHub = filePath.includes('\\apps\\hub\\') || filePath.includes('/apps/hub/');
   const isInPackages = filePath.includes('\\packages\\') || filePath.includes('/packages/');
 
+  if ((isInApps || isInPackages) && !pkg.scripts?.test) {
+    for (const dir of ['src', 'tests']) {
+      const path = join(dirname(filePath), dir);
+      if (existsSync(path) && readdirSync(path, { recursive: true }).some(name => /\.(test|spec)\.[cm]?[jt]s$/.test(name))) {
+        errors.push(pkg.name + ' has tests but no test script');
+        break;
+      }
+    }
+  }
+
   // Rule 1 & 2: Check for app dependencies
   const allDeps = {
     ...pkg.dependencies,
     ...pkg.devDependencies,
     ...pkg.peerDependencies,
+    ...pkg.optionalDependencies,
   };
 
   for (const depName of Object.keys(allDeps || {})) {
@@ -94,8 +99,8 @@ function checkPackageJson(filePath) {
     }
 
     // Check for simple app names (which are only valid within apps themselves)
-    if (SIMPLE_APP_NAMES.includes(depName) && !isInApps) {
-      errors.push(`❌ Package (${filePath}) depends on "${depName}" which is an app. Packages should not depend on apps.`);
+    if (SIMPLE_APP_NAMES.includes(depName) && (isInApps || isInPackages)) {
+      errors.push(`❌ Package (${filePath}) depends on "${depName}" which is an app. Use an app-facing UI package instead.`);
     }
   }
 

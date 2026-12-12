@@ -338,28 +338,15 @@
 
     const wasHandoff = await handoffState.checkAndConsumeHandoff();
 
-    if (wasHandoff) {
-      // Update the pitch range based on imported data
-      const suggestedRange = handoffState.suggestedPitchRange;
-      if (suggestedRange) {
-        appState.setYAxisRange(suggestedRange);
-      }
-    }
-
     const speakingPitchMidi = preferencesStore.speakingPitchMidi ?? 60;
-    // Keep every keyboard-audition row visible, including P seventeen semitones below.
-    appState.setYAxisRange({
+    const range = wasHandoff ? handoffState.suggestedPitchRange : null;
+    appState.setCenterGridOnSpeakingPitch(!range);
+    appState.setYAxisRange(range ?? {
       minMidi: Math.max(21, speakingPitchMidi - 18),
       maxMidi: Math.min(108, speakingPitchMidi + 20),
     });
-    appState.setCenterGridOnSpeakingPitch(true);
     appState.setCenterColorsOnSpeakingPitch(true);
-
-    if (wasHandoff || handoffState.state.error) {
-      void startMicrophone();
-    } else {
-      showLandingChooser();
-    }
+    if (!wasHandoff) showLandingChooser();
   });
 
   // Clean up on unmount
@@ -379,16 +366,53 @@
   const transposition = $derived(handoffState.state.transpositionSemitones);
   const handoffError = $derived(handoffState.state.error);
 
+  let practicingImport = $state(false);
+  function toggleImportedPractice() {
+    if (practicingImport) {
+      highwayState.stop();
+      practicingImport = false;
+      return;
+    }
+    void startMicrophone();
+    const ms = 30000 / handoffState.tempo;
+    const targets = handoffState.voices.flatMap(voice => voice.notes.map(note => ({
+      voiceId: voice.voiceId,
+      color: voice.color,
+      midi: handoffState.getTransposedMidi(note.midiPitch),
+      startTimeMs: ms * note.startMicrobeatCol,
+      durationMs: ms * (note.durationMicrobeats ?? (note.endMicrobeatCol - note.startMicrobeatCol + 1)),
+    }))).sort((a, b) => a.startTimeMs - b.startTimeMs);
+    highwayState.reset();
+    highwayState.setTargetNotes(targets);
+    appState.setVisualizationMode('highway');
+    highwayState.start();
+    practicingImport = true;
+  }
+
+  $effect(() => {
+    if (!practicingImport) return;
+    if (hasOpenActivity || showLanding) {
+      practicingImport = false;
+      return;
+    }
+    if (highwayState.state.currentTimeMs > highwayState.state.timelineContentDurationMs + 200) {
+      practicingImport = false;
+      untrack(() => highwayState.stop());
+    }
+  });
+
   function handleBringBack() {
     handoffState.bringBackToStudentNotation();
   }
 
   function handleTransposeUp() {
     handoffState.transposeUp();
+    if (handoffState.suggestedPitchRange) appState.setYAxisRange(handoffState.suggestedPitchRange);
   }
 
   function handleTransposeDown() {
     handoffState.transposeDown();
+    if (handoffState.suggestedPitchRange) appState.setYAxisRange(handoffState.suggestedPitchRange);
   }
 
   /**
@@ -512,12 +536,15 @@
         {#if hasImportedSnapshot}
           <div class="handoff-controls">
             <div class="transposition-control">
-              <button class="transpose-btn" onclick={handleTransposeDown} title="Transpose down">-</button>
+              <button class="transpose-btn" disabled={practicingImport} onclick={handleTransposeDown} title="Transpose down">-</button>
               <span class="transposition-label">
                 {transposition >= 0 ? '+' : ''}{transposition}
               </span>
-              <button class="transpose-btn" onclick={handleTransposeUp} title="Transpose up">+</button>
+              <button class="transpose-btn" disabled={practicingImport} onclick={handleTransposeUp} title="Transpose up">+</button>
             </div>
+            <button class="bring-back-btn" disabled={hasOpenActivity} onclick={toggleImportedPractice}>
+              {practicingImport ? 'Stop practice' : 'Practice imported score'}
+            </button>
             <button class="bring-back-btn" onclick={handleBringBack}>
               Bring Back to Student Notation
             </button>

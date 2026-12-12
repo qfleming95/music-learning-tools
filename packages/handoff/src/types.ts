@@ -149,6 +149,7 @@ export interface SingingTrainerSnapshot {
 
   /** Source app that created the snapshot */
   sourceApp: 'student-notation' | 'singing-trainer';
+  transpositionSemitones?: number;
 
   // --- Time Grid Structure ---
   timeGrid: TimeGridStructure;

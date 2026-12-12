@@ -12,6 +12,7 @@
   },
   "files": ["src", "assets"],
   "scripts": {
+    "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

@@ -12,11 +12,12 @@ vi.mock('tone', () => ({
   Transport: {
     start: audio.start, stop: audio.stop, cancel: audio.cancel,
     pause: vi.fn(), on: vi.fn(), off: vi.fn(), schedule: vi.fn(),
-    bpm: { value: 120 }, seconds: 0, loop: false, state: 'stopped',
+    toTicks: (seconds: number) => seconds * 384, bpm: { value: 120 }, seconds: 0, loop: false, state: 'stopped',
   },
   Draw: { schedule: vi.fn(), cancel: vi.fn() },
 }));
-vi.mock('../src/transport/timeMapCalculator.js', () => ({
+vi.mock('../src/transport/timeMapCalculator.js', async importOriginal => ({
+  ...await importOriginal<typeof import('../src/transport/timeMapCalculator')>(),
   createTimeMapCalculator: () => ({
     calculate() {}, getMusicalEndTime: () => 1, getTimeMap: () => [0, 0.5, 1],
     setLoopBounds() {}, getConfiguredLoopBounds: () => ({ loopEnd: 1 }),
@@ -78,7 +79,7 @@ describe.each([0.1, 0.25])('playback buffering lifecycle with %s seconds lookahe
     expect(audio.start).not.toHaveBeenCalled();
     drums.resolve();
     await vi.advanceTimersByTimeAsync(0);
-    expect(audio.start).toHaveBeenCalledWith(lookAhead + 0.1, 0);
+    expect(audio.start).toHaveBeenCalledWith(lookAhead + 0.1, '0i');
     await vi.advanceTimersByTimeAsync(startupMs - 1);
     expect(transport.isBuffering).toBe(true);
     await vi.advanceTimersByTimeAsync(1);

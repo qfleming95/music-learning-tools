@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
+import { letterPositionExamples } from '../src/lesson12LetterPositions';
 
 // Test the actual selector without loading the controller's Vite-only SVG assets.
 const source = await readFile(new URL('../src/grammyVoice.ts', import.meta.url), 'utf8');
@@ -22,12 +23,18 @@ test('Grammy uses the unstressed article in placement prompts and explanations',
 
 test('Grammy uses the long A for pitch names, including accidentals and octaves', () => {
   assert.equal(prepareGrammySpeech('A, B, F, and G are on spaces. A through G. A flat. A 4. A to C. A minor seventh chord.'),
-    'ayy, B, F, and G are on spaces. ayy through G. ayy flat. ayy 4. ayy to C. ayy minor seventh chord.');
+    'ay, B, F, and G are on spaces. ay through G. ay flat. ay 4. ay to C. ay minor seventh chord.');
   assert.equal(prepareGrammySpeech('Place a note above A to create an interval.'),
-    'Place uh note above ayy to create an interval.');
+    'Place uh note above ay to create an interval.');
   assert.equal(prepareGrammySpeech('The pitch directly beneath A can be called A flat. B flat or A sharp. A♭4. A#3. A4.'),
-    'The pitch directly beneath ayy can be called ayy flat. B flat or ayy sharp. ayy flat 4. ayy sharp 3. ayy 4.');
-  assert.equal(prepareGrammySpeech('A♭ is a pitch.'), 'ayy flat is uh pitch.');
+    'The pitch directly beneath ay can be called ay flat. B flat or ay sharp. ay flat 4. ay sharp 3. ay 4.');
+  assert.equal(prepareGrammySpeech('A♭ is a pitch.'), 'ay flat is uh pitch.');
+});
+
+test('the 1.2.1.c.4 utterance uses the pronunciation cue for A', () => {
+  const example = letterPositionExamples.find(item => item.id === 'space-A3');
+  assert.ok(example);
+  assert.equal(prepareGrammySpeech(example.spokenText), 'On spaces are ay,');
 });
 
 test('Grammy cues the short vowel in octave and octaves', () => {

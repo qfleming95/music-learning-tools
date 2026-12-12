@@ -560,6 +560,10 @@ export function parseImportedStudentNotationData(content: string): ImportedStude
   if (parsed.type !== 'student-notation-score') {
     throw new Error('Unsupported Student Notation JSON file.');
   }
+  if (parsed.version !== 2 || !parsed.data || typeof parsed.data !== 'object' ||
+      Array.isArray(parsed.data) || (!Array.isArray(parsed.data.placedNotes) && !Array.isArray(parsed.data.macrobeatGroupings))) {
+    throw new Error('Unsupported version or missing score data.');
+  }
   return {
     format: 'snapshot',
     data: normalizeSaveData(parsed.data),

@@ -16,9 +16,9 @@ import type { HandoffDirection } from './types.js';
 export function getAppRoute(app: 'student-notation' | 'singing-trainer'): string {
   switch (app) {
     case 'student-notation':
-      return '/student-notation/';
+      return '../student-notation/';
     case 'singing-trainer':
-      return '/singing-trainer/';
+      return '../singing-trainer/';
     default:
       throw new Error(`Unknown app: ${app}`);
   }

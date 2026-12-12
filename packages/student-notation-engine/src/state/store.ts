@@ -76,6 +76,7 @@ export interface StoreInstance extends Store {
   off<T = unknown>(eventName: string, callback: EventCallback<T>): void;
   /** Save state to storage (if configured) */
   saveState(): void;
+  transposeScore(semitones: number): boolean;
 }
 
 // Helper to safely restore timbres, ensuring coeffs/phases are Float32Array
@@ -432,6 +433,24 @@ export function createStore(config: StoreConfig = {}): StoreInstance {
     },
 
     // ========== HISTORY ACTIONS ==========
+    transposeScore(semitones: number): boolean {
+      if (!Number.isInteger(semitones)) return false;
+      const { fullRowData, placedNotes } = store.state;
+      const rows = new Map(fullRowData.map((pitch, index) => [pitch.midi, index]));
+      const next = placedNotes.map(note => {
+        if (note.isDrum) return note;
+        const pitch = fullRowData[note.globalRow ?? note.row]?.midi;
+        const row = pitch === undefined ? undefined : rows.get(pitch + semitones);
+        if (row === undefined) return null;
+        return { ...note, row, globalRow: row };
+      });
+      if (next.some(note => !note)) return false;
+      store.state.placedNotes = next as typeof placedNotes;
+      store.emit('notesChanged');
+      store.recordState();
+      return true;
+    },
+
     recordState(): void {
       store.state.history = store.state.history.slice(0, store.state.historyIndex + 1);
 

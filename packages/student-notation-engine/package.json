@@ -22,6 +22,7 @@
   },
   "files": ["src"],
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "dev": "vite build --watch"
@@ -34,6 +35,7 @@
     "tonal": "^6.4.2"
   },
   "devDependencies": {
+    "vitest": "^4.0.16",
     "typescript": "^5.7.2",
     "vite": "^6.1.1"
   },

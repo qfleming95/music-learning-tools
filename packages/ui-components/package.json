@@ -35,6 +35,7 @@
   },
   "files": ["src"],
   "scripts": {
+    "test": "tsx --test tests/*.test.ts",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },

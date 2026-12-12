@@ -802,14 +802,17 @@ class VisualMetronomeApp {
     const progress = this.getProgress();
     this.handleSubdivisionCrossings(progress);
 
-    if (this.ball.x >= this.rightBoundary) {
-      this.ball.x = this.rightBoundary;
-      this.ball.direction = -1;
-      this.triggerBeat('right');
-    } else if (this.ball.x <= this.leftBoundary) {
-      this.ball.x = this.leftBoundary;
-      this.ball.direction = 1;
-      this.triggerBeat('left');
+    const width = this.rightBoundary - this.leftBoundary;
+    if (width > 0 && (this.ball.x >= this.rightBoundary || this.ball.x <= this.leftBoundary)) {
+      // Preserve fractional beat time and skip whole cycles after a frame stall.
+      const distance = this.ball.direction === 1
+        ? this.ball.x - this.leftBoundary
+        : this.leftBoundary - this.ball.x;
+      const phase = (distance / width) % 2;
+      const returning = phase >= 1;
+      this.ball.x = this.leftBoundary + width * (returning ? 2 - phase : phase);
+      this.ball.direction = returning ? -1 : 1;
+      this.triggerBeat(returning ? 'right' : 'left');
     }
 
     this.prunePulses(timestamp);

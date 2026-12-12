@@ -317,7 +317,7 @@ export function createNoteHighwayService(
   /**
    * Update active notes based on current time.
    */
-  function updateActiveNotes(): void {
+  function updateActiveNotes(previousTime: number): void {
     const currentActiveNotes = new Set<string>();
 
     for (const note of state.targetNotes) {
@@ -336,7 +336,9 @@ export function createNoteHighwayService(
           feedbackCollector.startNote(note.id, note);
           logger?.debug('NoteHighway', `Note ${note.id} became active`, { note });
         }
-      } else if (state.activeNotes.has(note.id)) {
+      } else if (state.activeNotes.has(note.id) ||
+        (previousTime < note.startTimeMs - tolerance && state.currentTimeMs > noteEndMs + tolerance)) {
+        if (!state.activeNotes.has(note.id)) feedbackCollector.startNote(note.id, note);
         // Note just became inactive - end tracking
         const performance = feedbackCollector.endNote(note.id);
         if (performance) {
@@ -413,6 +415,7 @@ export function createNoteHighwayService(
     const now = performance.now();
     const onrampDurationMs = getOnrampDurationMs();
 
+    const previousTime = state.currentTimeMs;
     if (!state.isWaitingForInput) {
       // Calculate current time (can be negative during onramp)
       state.currentTimeMs = (now - state.startTime) - onrampDurationMs;
@@ -425,7 +428,7 @@ export function createNoteHighwayService(
     updateOnramp();
 
     // Update active notes
-    updateActiveNotes();
+    updateActiveNotes(previousTime);
 
     // Update judgment window
     updateJudgmentWindow();

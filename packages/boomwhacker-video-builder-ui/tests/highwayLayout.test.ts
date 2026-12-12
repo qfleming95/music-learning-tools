@@ -70,12 +70,14 @@ test('export centers notes within their grid span while the hit line follows son
   assert.equal(hitLines[0].width, 3);
   assert.equal(topX, bottomX);
   assert.ok(bottomY > topY);
-  assert.equal(ellipses.length, 1);
+  // The hit burst redraws the glyph. Measure the base glyph of each frame.
+  assert.ok(ellipses.length > 0);
   assert.ok(ellipses[0][0] > topX);
   assert.equal(labels.filter(label => label === 'HIT').length, 0);
   // The symbol center reaches the line halfway through its span, without retiming the note.
+  ellipses.length = 0;
   await renderExportFrame({ ...frame, frameTimeSec: (0.325 + 0.65) / 2 });
-  assert.ok(Math.abs(ellipses.at(-1)![0] - topX) < 1e-9);
+  assert.ok(Math.abs(ellipses[0][0] - topX) < 1e-9);
   assert.equal(frame.timedNotes[0].startTimeSec, 0.325);
 });
 

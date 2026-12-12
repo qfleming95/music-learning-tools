@@ -84,6 +84,7 @@
           applyImportedStudentNotationData(store, imported);
         } catch (error) {
           logger.warn('FileActionsBridge', 'Import failed', error, 'toolbar');
+          window.alert('Could not open this score. Check the file format and version.');
         }
       };
       reader.readAsText(file);

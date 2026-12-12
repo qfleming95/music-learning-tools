@@ -78,22 +78,14 @@ export function loadPreferences(): Preferences | null {
     
     // If validation changed the preferences, save the corrected version
     if (JSON.stringify(validated) !== json) {
-      savePreferences(validated);
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify(validated));
     }
     
     return validated;
     
   } catch (error) {
-    ErrorHandler.handle(error, 'LocalStorage', () => {
-      // Try to load from backup
-      const backup = loadBackupPreferences();
-      if (backup) {
-        return backup;
-      }
-    });
-    
-    // Return defaults if everything fails
-    return getDefaultPreferences();
+    ErrorHandler.handle(error, 'LocalStorage');
+    return loadBackupPreferences() ?? getDefaultPreferences();
   }
 }
 
@@ -144,7 +136,7 @@ function validatePreferences(prefs: unknown): Preferences {
             validated[key] = (value === 'horizontal' || value === 'vertical' ? value : defaults[key]);
             break;
           case 'volume':
-            validated[key] = (Math.max(0, Math.min(1, Number(value))) || defaults[key]);
+            validated[key] = Number.isFinite(value) ? Math.max(0, Math.min(1, Number(value))) : defaults[key];
             break;
           case 'tutorialCompleted':
             validated[key] = Boolean(value);

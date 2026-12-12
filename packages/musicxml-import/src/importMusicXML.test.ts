@@ -16,6 +16,10 @@ function singlePartScore(measuresXml: string, partId = 'P1', partName = 'Voice')
 }
 
 describe('importMusicXML', () => {
+  it.each(['forward', 'backup'])('rejects unsupported %s timing', movement => {
+    const xml = singlePartScore(`<measure number="1"><${movement}><duration>1</duration></${movement}></measure>`);
+    expect(() => importMusicXML(xml)).toThrow(/forward and backup/);
+  });
   it('imports single part / single voice / no tuplets', () => {
     const xml = singlePartScore(`
       <measure number="1">
@@ -138,7 +142,7 @@ describe('importMusicXML', () => {
         </attributes>
         <note>
           <pitch><step>C</step><octave>4</octave></pitch>
-          <duration>3</duration>
+          <duration>2</duration>
           <voice>1</voice>
           <time-modification>
             <actual-notes>3</actual-notes>
@@ -147,7 +151,7 @@ describe('importMusicXML', () => {
         </note>
         <note>
           <pitch><step>D</step><octave>4</octave></pitch>
-          <duration>3</duration>
+          <duration>2</duration>
           <voice>1</voice>
           <time-modification>
             <actual-notes>3</actual-notes>
@@ -156,7 +160,7 @@ describe('importMusicXML', () => {
         </note>
         <note>
           <pitch><step>E</step><octave>4</octave></pitch>
-          <duration>3</duration>
+          <duration>2</duration>
           <voice>1</voice>
           <time-modification>
             <actual-notes>3</actual-notes>

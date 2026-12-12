@@ -187,24 +187,15 @@ export function createFeedbackCollector(
       return { coveragePct: 0, coveredMs: 0 };
     }
 
-    const matchingSamples = samples.filter(predicate);
-    if (matchingSamples.length === 0) {
-      return { coveragePct: 0, coveredMs: 0 };
-    }
-
+    const end = noteStartMs + noteDurationMs;
     let coveredMs = 0;
-    for (let i = 0; i < matchingSamples.length; i++) {
-      const sample = matchingSamples[i];
-      if (!sample) continue;
-      const nextSample = matchingSamples[i + 1];
-
-      if (nextSample) {
-        coveredMs += nextSample.timeMs - sample.timeMs;
-      } else {
-        const endTime = noteStartMs + noteDurationMs;
-        const sampleDuration = Math.min(50, endTime - sample.timeMs);
-        coveredMs += sampleDuration;
-      }
+    let through = noteStartMs;
+    for (const [index, sample] of samples.entries()) {
+      if (!predicate(sample)) continue;
+      // A detection expires after 50 ms even if the microphone goes silent.
+      const until = Math.min(end, sample.timeMs + 50, samples[index + 1]?.timeMs ?? end);
+      coveredMs += Math.max(0, until - Math.max(through, sample.timeMs));
+      through = Math.max(through, until);
     }
 
     return {

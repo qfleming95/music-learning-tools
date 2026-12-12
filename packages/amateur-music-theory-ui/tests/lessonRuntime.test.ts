@@ -431,6 +431,7 @@ test('octave follow-up has one non-octave and two octave pairs with seekable que
   assert.deepEqual(comparison.actions.filter(action => !action.id.startsWith('retry-')).map(action => action.id), [
     'same-letter',
     ...octavePracticePairs.flatMap(pair => [`${pair.id}-names`, `${pair.id}-distance`]),
+    'finish',
   ]);
   assert.deepEqual(octavePracticePairs.map(pair => pair.isOctave), [false, true, true]);
   for (const pair of octavePracticePairs) {

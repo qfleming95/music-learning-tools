@@ -217,6 +217,13 @@ reserved while hidden. Seeking to a celebration action restores the empty
 canvas and appropriate avatar position without replaying earlier sounds.
 The automatic transition to 1.1.4 suppresses a second avatar entrance.
 
+At **1.1.4.b.3**, the settled source and the grid notes slide together off the
+right screen edge after their matching playback. Each subsequent question's
+notes enter from the left and exit to the right after a correct answer.
+During a retry, the source returns beneath Grammy and the grid choices stay in
+place. The closing score slides in before playback and slides out before the
+lesson completes.
+
 `src/lesson12Cues.ts` defines Lesson 1.2's expected actions. Its section
 runner uses action markers and fast-forward state restoration when seeking to
 a later action. The High and Low and Match the Pitch scenes define their plans

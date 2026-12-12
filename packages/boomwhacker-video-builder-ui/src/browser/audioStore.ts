@@ -64,19 +64,23 @@ function runAudioStoreTransaction<T>(
       const transaction = database.transaction(AUDIO_STORE_NAME, mode);
       const store = transaction.objectStore(AUDIO_STORE_NAME);
 
+      let result: T;
       transaction.oncomplete = () => {
+        resolve(result);
         database.close();
       };
 
       transaction.onerror = () => {
+        database.close();
         reject(transaction.error ?? new Error('Local audio storage transaction failed.'));
       };
 
       transaction.onabort = () => {
+        database.close();
         reject(transaction.error ?? new Error('Local audio storage transaction was aborted.'));
       };
 
-      callback(store, resolve, reject);
+      callback(store, value => { result = value; }, reject);
     });
   });
 }

@@ -33,7 +33,7 @@
     type LocalDrumSampleEntry,
   } from '@mlt/audio-samples/local-samples';
 
-  const hubHref = new URL('..', `https://music-learning-tools.local${import.meta.env.BASE_URL}`).pathname;
+  const hubHref = import.meta.env.BASE_URL;
 
   type NoteShape = 'oval' | 'diamond' | 'circle';
 

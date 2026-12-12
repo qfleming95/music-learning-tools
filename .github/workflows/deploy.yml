@@ -55,6 +55,9 @@ jobs:
       - name: Validate app/package boundaries
         run: pnpm run check:architecture
 
+      - name: Check scoring and import regressions
+        run: pnpm --filter @mlt/student-notation-engine --filter @mlt/musicxml-import run test
+
       - name: Build Pages site
         run: pnpm run build:pages
         env:

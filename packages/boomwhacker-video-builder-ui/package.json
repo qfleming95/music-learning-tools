@@ -19,6 +19,7 @@
     "src"
   ],
   "scripts": {
+    "test": "node tests/run-tests.mjs",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json",
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },

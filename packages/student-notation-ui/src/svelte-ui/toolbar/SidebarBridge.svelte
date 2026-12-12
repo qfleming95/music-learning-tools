@@ -15,6 +15,7 @@
   import { getVolumeWaveCount } from '@utils/volumeWaves.ts';
   import { notificationSystem } from '../ui/NotificationModal.svelte';
   import {
+    checkForHandoff, clearHandoffParams, consumeHandoffSlot,
     convertToSnapshot,
     validateForExport,
     writeHandoffSlot,
@@ -196,6 +197,31 @@
     return store.state.placedNotes.some(note => !note.isDrum);
   }
 
+  async function receiveTransposition(): Promise<void> {
+    const info = checkForHandoff();
+    if (info?.direction !== 'singing-trainer-to-student-notation' || !info.handoffId) return;
+    clearHandoffParams();
+    try {
+      const snapshot = await consumeHandoffSlot(info.handoffId, 'singing-trainer');
+      if (!snapshot) throw new Error('Transfer expired.');
+      const shift = snapshot.transpositionSemitones ?? 0;
+      if (!shift) return;
+      const current = convertToSnapshot({
+        ...store.state,
+        canvasToTime: columnMapService.getColumnMap(store.state).canvasToTime,
+      });
+      // Only change pitch on the original score. Its canvas columns include tonic signs.
+      const signature = (voices: typeof current.voices, offset: number) =>
+        JSON.stringify(voices.map(v => [v.color, v.notes.map(n =>
+          [n.startMicrobeatCol, n.endMicrobeatCol, n.durationMicrobeats, n.midiPitch + offset])]));
+      if (signature(current.voices, shift) !== signature(snapshot.voices, 0) || !store.transposeScore(shift)) {
+        throw new Error('The score changed or the transposition is outside the pitch range.');
+      }
+    } catch (error) {
+      showHandoffNotification('Could not restore transposition', error instanceof Error ? error.message : 'Transfer failed.');
+    }
+  }
+
   async function handleTakeToSingingTrainer(): Promise<void> {
     // Check if there are any notes to export
     if (!hasPitchNotes()) {
@@ -332,6 +358,7 @@
     syncVisibilityButton(leftLegendToggleBtn, isLeftLegendVisible, 'Hide Left Legend', 'Show Left Legend');
     syncVisibilityButton(rightLegendToggleBtn, isRightLegendVisible, 'Hide Right Legend', 'Show Right Legend');
 
+    void receiveTransposition();
     // Handoff button event listener
     if (takeToSingingTrainerBtn) {
       takeToSingingTrainerBtn.addEventListener('click', () => {
