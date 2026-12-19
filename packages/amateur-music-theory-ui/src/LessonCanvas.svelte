@@ -45,7 +45,7 @@
   $: isShellOnlyCanvas = lesson?.canvasLayout === 'shell-only';
   $: isPitchNamingLesson = lesson?.code === '1.2' || lesson?.code === '1.3';
   $: isIntervalLesson = ['1.4', '1.5', '1.6', '3.1', '3.3', '3.4'].includes(lessonCode);
-  $: hasCustomScene = lesson?.code === '1.1' || isPitchNamingLesson || isIntervalLesson || lesson?.code === '2.1';
+  $: hasCustomScene = lesson?.code === '1.1' || isPitchNamingLesson || isIntervalLesson || lesson?.code.startsWith('2.');
   $: if (lesson) {
     const step = getLessonEntryStep(lesson, entrySectionId);
     if (lesson.code === lastLessonCode) {
@@ -245,7 +245,7 @@
 
   <LessonWorkspace sections={inspectorSections} firstStep={minimumStep} {currentStep} {isPlaying}
     onSelectSection={selectStep} onRestart={restartSection} onTogglePlayback={togglePlayback}>
-  {#key isIntervalLesson || lessonCode === '2.1' ? lessonCode : `${lessonCode}-${segmentResetSignal}`}
+  {#key isIntervalLesson || lessonCode.startsWith('2.') ? lessonCode : `${lessonCode}-${segmentResetSignal}`}
   {#if lesson?.code === '1.1'}
     {#await import('./PitchLesson11Scene.svelte')}
       {@render loadingScene()}
@@ -297,7 +297,7 @@
     {:catch}
       {@render loadError()}
     {/await}
-  {:else if lesson?.code === '2.1'}
+  {:else if lesson?.code.startsWith('2.')}
     {#await import('./PitchLesson14Scene.svelte')}
       {@render loadingScene()}
     {:then { default: PitchLesson14Scene } }

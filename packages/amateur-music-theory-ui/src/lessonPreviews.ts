@@ -1,3 +1,4 @@
+import { activities, scales } from './tonalLessons';
 import { harmonyIntervalPlans } from './harmonyIntervals';
 import { comparisonPairs, highIntroToneNotes, lowIntroColumns, lowIntroMelody, lowIntroToneNotes, pitchMatchExample } from './lesson11PitchData';
 import { blackKeyIntroduction } from './lesson12BlackKeys';
@@ -46,6 +47,13 @@ const pitchPreviews: Record<string, SectionPreview> = {
 };
 
 export function getSectionPreview(id: string): SectionPreview | undefined {
+  const round = activities.get(id)?.rounds[0];
+  if (round) {
+    const scale = scales[round.scale ?? 'C'];
+    return { notes: [...round.melody].map((position, index) => ({
+      midi: scale[Number(position) - 1].midi, x: (index + 0.5) * 100 / round.melody.length,
+    })) };
+  }
   const scale = scalePlans[id];
   if (scale) {
     // Use the last teaching example, before the lesson clears the board.

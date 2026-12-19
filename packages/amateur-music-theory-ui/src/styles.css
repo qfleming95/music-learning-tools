@@ -13,6 +13,8 @@
   --amt-accent-olive: #9a8c33;
   --amt-shadow: 0 24px 56px rgba(37, 27, 18, 0.16);
   --amt-content-max: 1220px;
+  --amt-layout-duration: 320ms;
+  --amt-layout-easing: cubic-bezier(0.22, 0.75, 0.25, 1);
   --amt-page-background:
     radial-gradient(920px 520px at 8% -10%, rgba(197, 123, 47, 0.26), transparent 58%),
     radial-gradient(860px 540px at 100% 0%, rgba(47, 141, 131, 0.2), transparent 60%),
@@ -72,6 +74,10 @@ body {
   padding-left: min(calc(100vw - 100%), max(0px, calc((100vw - var(--amt-content-max)) / 2)));
 }
 
+body:has(.portal-app) {
+  padding-left: 0;
+}
+
 h1,
 h2,
 h3,
@@ -85,7 +91,7 @@ textarea {
   font-family: inherit;
 }
 
-#app {
+#app:not(:has(.portal-app)) {
   min-height: 100vh;
 }
 
@@ -98,7 +104,6 @@ textarea {
 }
 
 .hero,
-.planner-shell,
 .app-card {
   border: 1px solid rgba(102, 75, 40, 0.18);
   border-radius: 22px;
@@ -188,12 +193,6 @@ h1 {
 
 .planner-shell {
   padding: 1.05rem;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.68), rgba(246, 239, 227, 0.84));
-}
-
-.planner-outline-list {
-  display: grid;
-  gap: 0.95rem;
 }
 
 a:focus-visible,
@@ -213,9 +212,12 @@ button:focus-visible {
     padding: 0.75rem 0.55rem 1.5rem;
   }
 
+  .hero {
+    border-radius: 18px;
+  }
+
   .hero,
   .planner-shell {
-    border-radius: 18px;
     padding: 0.85rem;
   }
 

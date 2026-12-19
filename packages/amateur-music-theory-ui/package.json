@@ -13,7 +13,9 @@
       "svelte": "./src/index.ts",
       "import": "./src/index.ts"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./portal-header": "./src/TheoryPortalHeader.svelte",
+    "./starter-theory": "./src/starterTheory.ts"
   },
   "files": ["src"],
   "scripts": {

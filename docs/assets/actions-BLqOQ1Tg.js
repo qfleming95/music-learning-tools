@@ -1,0 +1,1 @@
+import{K as d,J as n,am as p,M as u,ap as c}from"./disclose-version-CwTqWrFa.js";function m(s,o,r){d(()=>{var a=n(()=>o(s,r?.())||{});if(r&&a?.update){var t=!1,f={};p(()=>{var e=r();u(e),t&&c(f,e)&&(f=e,a.update(e))}),t=!0}if(a?.destroy)return()=>a.destroy()})}export{m as a};

@@ -1,0 +1,29 @@
+{
+  "name": "@mlt/amateur-music-arranging-theory-ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Amateur Music Arranging Theory lesson planner",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@mlt/amateur-music-theory-ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "svelte": "^5.46.1"
+  },
+  "devDependencies": {
+    "svelte": "^5.46.1",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.4"
+  }
+}

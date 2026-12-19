@@ -1,312 +1,184 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { cubicOut } from 'svelte/easing';
-  import { slide } from 'svelte/transition';
-
-  import type { OutlineRow } from './outline';
-  import { rowTypeLabels } from './outline';
+  import { tick } from 'svelte';
+  import { shouldReduceMotion } from '@mlt/motion-preference';
+  import type { Topic } from './outline';
   import { getLessonDefinition } from './lessons';
   import type { LessonProgressByCode } from './lessonProgress';
   import LessonPreview from './LessonPreview.svelte';
-  import OutlineRowComponent from './OutlineRow.svelte';
 
-  let { row, depth = 0, progressByCode = {} }: {
-    row: OutlineRow;
-    depth?: number;
-    progressByCode?: LessonProgressByCode;
+  let { topic, expanded, toggle, progressByCode, runTransition }: {
+    topic: Topic;
+    expanded: boolean;
+    toggle: () => void;
+    progressByCode: LessonProgressByCode;
+    runTransition: (update: () => Promise<void>) => void;
   } = $props();
-  let isExpanded = $state(untrack(() => row.id === 'pitch-introduction'));
-  let lesson = $derived(row.type === 'lesson' && row.available !== false && row.code
-    ? getLessonDefinition(row.code) : undefined);
-  let progress = $derived(lesson ? progressByCode[lesson.code] : undefined);
-  let isCompleted = $derived(progress?.completed ?? false);
-  let panelId = $derived('children-' + row.id);
 
-  function getRowLabel(currentRow: OutlineRow): string {
-    if (currentRow.variant === 'game') return 'Game';
-    const baseLabel = rowTypeLabels[currentRow.type];
-    return currentRow.code ? `${baseLabel} ${currentRow.code}` : baseLabel;
-  }
+  let selected = $state<string>();
+  let node: HTMLDivElement;
+  const available = $derived(topic.children.filter(card => card.available));
 
-  function isCollapsible(currentRow: OutlineRow): boolean {
-    return currentRow.type === 'course' && Boolean(currentRow.children?.length);
+  // Capture the settled layout before and after the disclosure changes.
+  function animateLayout(update: () => void, reveal: () => HTMLElement | null) {
+    async function applyLayout() {
+      update();
+      await tick();
+      const target = reveal();
+      const viewport = node.closest('.path-viewport');
+      if (!target || !viewport) return;
+
+      const bounds = target.getBoundingClientRect();
+      const visibleTop = viewport.getBoundingClientRect().top;
+      const visibleBottom = visibleTop + viewport.clientHeight;
+      const alignTop = bounds.height > viewport.clientHeight &&
+        (bounds.top < visibleTop || bounds.bottom > visibleBottom);
+      target.scrollIntoView({
+        behavior: 'instant',
+        block: alignTop ? 'start' : 'nearest',
+        inline: bounds.width > viewport.clientWidth ? 'start' : 'nearest',
+      });
+    }
+
+    if (!document.startViewTransition || shouldReduceMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void applyLayout();
+      return;
+    }
+    runTransition(applyLayout);
   }
 </script>
 
-{#snippet heading()}
-  <span class="outline-row-heading">
-    <span class="outline-row-type">{getRowLabel(row)}</span>
-    <span class="outline-row-title">
-      <span class:is-completed={isCompleted}>{row.title}</span>
-      {#if isCompleted}
-        <span class="completion-check" aria-hidden="true">✓</span>
-      {/if}
-    </span>
-  </span>
-{/snippet}
-
-{#snippet chevron()}
-  <span class="outline-row-toggle" aria-hidden="true">
-    <span class="outline-row-chevron" class:is-expanded={isExpanded}></span>
-  </span>
-{/snippet}
-
-<div class="outline-row-node" class:is-game={row.variant === 'game'} style={`--outline-depth:${depth};`}>
-  {#if lesson}
-    <button
-      class="outline-row-card outline-row-disclosure row-type-lesson"
-      type="button"
-      aria-expanded={isExpanded}
-      aria-controls={panelId}
-      aria-label={`${getRowLabel(row)}: ${row.title}${isCompleted ? ', completed' : ''}`}
-      onclick={() => { isExpanded = !isExpanded; }}
-    >
-      {@render heading()}
-      {@render chevron()}
-    </button>
-    <div id={panelId} hidden={!isExpanded}>
-      {#if isExpanded}
-        <LessonPreview {lesson} {progress} isGame={row.variant === 'game'} />
-      {/if}
-    </div>
-  {:else if row.type === 'lesson' && row.available === false}
-    <button
-      class="outline-row-card outline-row-unavailable row-type-lesson"
-      type="button"
-      disabled
-      aria-label={`Lesson ${row.code}: ${row.title}, not yet available`}
-    >
-      {@render heading()}
-    </button>
-  {:else if isCollapsible(row)}
-    <button
-      class="outline-row-card outline-row-disclosure row-type-course"
-      type="button"
-      aria-expanded={isExpanded}
-      aria-label={isExpanded ? `Collapse ${row.title}` : `Expand ${row.title}`}
-      aria-controls={panelId}
-      onclick={() => { isExpanded = !isExpanded; }}
-    >
-      {@render heading()}
-      {@render chevron()}
-    </button>
-  {:else}
-    <article class={`outline-row-card row-type-${row.type}`}>
-      {@render heading()}
-    </article>
-  {/if}
-
-  {#if row.children?.length && (!isCollapsible(row) || isExpanded)}
-    <div
-      id={panelId}
-      class="outline-row-children"
-      role="list"
-      aria-label={`${row.title} child rows`}
-      transition:slide|local={{ duration: 190, easing: cubicOut }}
-    >
-      {#each row.children as child (child.id)}
-        <div class="outline-row-child" role="listitem">
-          <OutlineRowComponent row={child} depth={depth + 1} {progressByCode} />
-        </div>
+<div class="node" bind:this={node} class:expanded data-topic={topic.id} style:view-transition-name={`amt-node-${topic.id}`}>
+  <button class="topic" data-topic-heading type="button" aria-expanded={expanded} aria-controls={topic.id}
+    style:view-transition-name={`amt-heading-${topic.id}`} disabled={!topic.children.length}
+    onclick={() => animateLayout(toggle, () => expanded ? node : null)}>
+    <svg viewBox="0 0 32 28" width="36" aria-hidden="true">
+      <path d="M0 4H32 M0 12H32 M0 20H32" stroke="currentColor" opacity=".35" />
+      {#each topic.notes as [x, y]}
+        <circle cx={x} cy={y} r="3.7" fill="currentColor" />
       {/each}
-    </div>
-  {/if}
+    </svg>
+    <span>
+      {topic.title}
+      <small>
+        {#if !topic.children.length}
+          No lessons yet
+        {:else if !available.length}
+          Coming soon
+        {:else}
+          {available.length} {available.length === 1 ? 'lesson' : 'lessons'}
+        {/if}
+      </small>
+    </span>
+    {#if topic.children.length}<span class="chevron" aria-hidden="true"></span>{/if}
+  </button>
+
+  <div id={topic.id} hidden={!expanded}>
+    {#if expanded}
+      <ol class="cards" role="list">
+        {#each topic.children as card (card.code)}
+          {@const active = selected === card.code}
+          {@const game = card.code === '1.6'}
+          {@const progress = progressByCode[card.code]}
+          {@const lesson = active && getLessonDefinition(card.code)}
+          <li class="card" class:active>
+            <button type="button" disabled={!card.available}
+              aria-expanded={card.available ? active : undefined}
+              style:view-transition-name={`amt-card-${card.code.replaceAll('.', '-')}`}
+              onclick={() => animateLayout(
+                () => { selected = selected === card.code ? undefined : card.code; },
+                () => selected === card.code ? node.querySelector<HTMLElement>('.card.active') : null,
+              )}>
+              <span>
+                <small>
+                  {game ? 'Game' : !card.available ? 'Coming soon' : 'Lesson'}
+                  {#if progress?.completed} <span role="img" aria-label="Completed">✓</span>{/if}
+                </small>
+                {card.title}
+              </span>
+              {#if card.available}<span class="chevron" aria-hidden="true"></span>{/if}
+            </button>
+            {#if lesson}
+              <div class="preview" style:view-transition-name={`amt-preview-${topic.id}`}>
+                <LessonPreview {lesson} {progress} isGame={game} />
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ol>
+    {/if}
+  </div>
 </div>
 
 <style>
-  .outline-row-node {
-    position: relative;
-    padding-inline-start: calc(var(--outline-depth) * 1.15rem + var(--game-indent, 0rem));
+  .node {
+    --accent: #27796f;
+    container-type: inline-size;
+    background: #fffefa;
+    border: 2px solid #ded8ca;
+    border-radius: 20px;
+    box-shadow: 0 6px 18px #3929130d;
   }
-
-  .outline-row-node.is-game {
-    --game-indent: 1rem;
-  }
-
-  .outline-row-card {
-    display: grid;
-    gap: 0.58rem;
-    padding: 0.92rem 0.98rem;
-    border-radius: 16px;
-    border: 1px solid rgba(67, 52, 31, 0.16);
-    background: rgba(255, 255, 255, 0.84);
-    box-shadow: 0 14px 32px rgba(53, 39, 23, 0.09);
-  }
-
-  .outline-row-unavailable,
-  .outline-row-disclosure {
+  .node[data-topic="melody"] { --accent: #b94732; }
+  .node[data-topic="harmony"] { --accent: #985713; }
+  .node:is(.expanded, :hover) { border-color: var(--accent); }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     width: 100%;
+    background: transparent;
+    border: 0;
     color: inherit;
     font: inherit;
     text-align: left;
-    text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    border-radius: 16px;
   }
-
-  .outline-row-disclosure {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .outline-row-unavailable {
-    cursor: not-allowed;
-  }
-
-  .outline-row-disclosure:hover,
-  .outline-row-disclosure:focus-visible,
-  .outline-row-disclosure[aria-expanded="true"].row-type-lesson {
-    border-color: rgba(47, 141, 131, 0.5);
-    background: rgba(230, 245, 240, 0.95);
-  }
-
-  .outline-row-node.is-game > .outline-row-card {
-    background: #f3eefb;
-    border-color: #d8cbe9;
-  }
-
-  .outline-row-node.is-game > .outline-row-card:is(:hover, :focus-visible, [aria-expanded="true"]) {
-    background: #ede4f8;
-    border-color: #bda7d7;
-  }
-
-  .is-completed {
-    text-decoration: line-through;
-  }
-
-  .completion-check {
-    display: inline-block;
-    margin-left: 0.4rem;
-    color: #24733d;
+  button:disabled { cursor: default; }
+  .topic {
+    padding: 1.1rem 1rem;
     font-weight: 800;
+    font-size: 1.2rem;
   }
-
-  .outline-row-heading {
+  svg { flex: none; color: var(--accent); }
+  small {
+    display: block;
+    color: var(--accent);
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .chevron {
+    margin: 0 0.3rem 0 auto;
+    width: 0.5rem;
+    height: 0.5rem;
+    flex: none;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  [aria-expanded="true"] .chevron { transform: rotate(225deg); }
+  .cards {
     display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    min-width: 0;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0 0.75rem 0.75rem;
+    list-style: none;
   }
-
-  .outline-row-title {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 1.08rem;
+  .card button {
+    min-height: 4.5rem;
+    padding: 0.75rem;
+    background: #faf8f3;
+    border: 1px solid #ded8ca;
+    border-radius: 12px;
     font-weight: 700;
-    line-height: 1.05;
-    color: #1e2620;
   }
-
-  .outline-row-type {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.18rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #17322d;
-    background: rgba(47, 141, 131, 0.16);
-    border: 1px solid rgba(47, 141, 131, 0.26);
+  .card button:disabled { cursor: default; color: var(--amt-muted); }
+  .card button:enabled:hover, .active button {
+    background: color-mix(in srgb, var(--accent) 9%, white);
+    border-color: var(--accent);
   }
-
-  .outline-row-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    flex: 0 0 auto;
-    border-radius: 999px;
-    border: 1px solid rgba(30, 41, 50, 0.14);
-    background: rgba(255, 255, 255, 0.78);
-    color: #475048;
-  }
-
-  .outline-row-chevron {
-    width: 0.6rem;
-    height: 0.6rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(45deg) translateY(-1px);
-    transition: transform 0.19s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .outline-row-chevron.is-expanded {
-    transform: rotate(-135deg) translateY(-1px);
-  }
-
-  .outline-row-children {
-    position: relative;
-    display: grid;
-    gap: 0.7rem;
-    margin-top: 0.7rem;
-    padding-left: 1.2rem;
-  }
-
-  .outline-row-children::before {
-    content: '';
-    position: absolute;
-    left: 0.4rem;
-    top: 0.15rem;
-    bottom: 0.5rem;
-    width: 1px;
-    background: linear-gradient(180deg, rgba(95, 102, 95, 0.34), rgba(95, 102, 95, 0.12));
-  }
-
-  .outline-row-child {
-    position: relative;
-  }
-
-  .outline-row-child::before {
-    content: '';
-    position: absolute;
-    top: 1.15rem;
-    left: -0.8rem;
-    width: 0.8rem;
-    height: 1px;
-    background: rgba(95, 102, 95, 0.3);
-  }
-
-  .row-type-course {
-    background: linear-gradient(145deg, rgba(255, 251, 243, 0.96), rgba(248, 239, 221, 0.92));
-    border-color: rgba(197, 123, 47, 0.26);
-  }
-
-  .row-type-course .outline-row-type {
-    color: #7d4b17;
-    background: rgba(197, 123, 47, 0.16);
-    border-color: rgba(197, 123, 47, 0.28);
-  }
-
-  .row-type-lesson .outline-row-type {
-    color: #7a3f18;
-    background: rgba(204, 91, 68, 0.14);
-    border-color: rgba(204, 91, 68, 0.26);
-  }
-
-  @media (max-width: 720px) {
-    .outline-row-node {
-      padding-inline-start: calc(var(--outline-depth) * 0.8rem + var(--game-indent, 0rem));
-    }
-
-    .outline-row-node.is-game { --game-indent: 0.65rem; }
-
-    .outline-row-card {
-      padding: 0.82rem 0.86rem;
-    }
-
-    .outline-row-children {
-      padding-left: 0.9rem;
-    }
-
-    .outline-row-child::before {
-      left: -0.62rem;
-      width: 0.62rem;
-    }
-  }
+  .node { view-transition-class: amt-frame; }
+  button, .preview { view-transition-class: amt-content; }
 </style>

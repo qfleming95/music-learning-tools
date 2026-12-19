@@ -13,3 +13,9 @@ export function mountGrandFrequencyStaff(container: HTMLElement): GrandFrequency
 }
 
 export default mountGrandFrequencyStaff;
+
+export async function mountGfs2(container: HTMLElement): Promise<GrandFrequencyStaffInstance> {
+  const { default: Gfs2 } = await import('./gfs-2/Gfs2.svelte');
+  const instance = mount(Gfs2, { target: container });
+  return { destroy: () => unmount(instance) };
+}

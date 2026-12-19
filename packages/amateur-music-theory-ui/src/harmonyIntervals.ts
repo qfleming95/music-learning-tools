@@ -85,7 +85,7 @@ function lesson(code: string, title: string, body: string, base: IntervalDistanc
       if (step.kind === 'chart' && !introduced.includes(step.distance)) introduced.push(step.distance);
     }
   }
-  return { code, title, body, trail: ['Harmony'],
+  return { code, title, body, trail: [code === '3.1' ? 'Intervals II' : 'Intervals III'],
     sections: sections.map(({ id, label, description }) => ({ id, label, description })) };
 }
 

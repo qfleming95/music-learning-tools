@@ -15,6 +15,72 @@ importers:
         specifier: ^4.21.0
         version: 4.21.0
 
+  apps/amateur-music-arranging-theory:
+    dependencies:
+      '@mlt/amateur-music-arranging-theory-ui':
+        specifier: workspace:*
+        version: link:../../packages/amateur-music-arranging-theory-ui
+      svelte:
+        specifier: ^5.46.1
+        version: 5.46.1
+    devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^6.2.1
+        version: 6.2.1(svelte@5.46.1)(vite@7.3.0(@types/node@24.10.4)(tsx@4.21.0))
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.10.4
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.2.4
+        version: 7.3.0(@types/node@24.10.4)(tsx@4.21.0)
+
+  apps/amateur-music-rhythm-theory:
+    dependencies:
+      '@mlt/amateur-music-theory-ui':
+        specifier: workspace:*
+        version: link:../../packages/amateur-music-theory-ui
+      svelte:
+        specifier: ^5.46.1
+        version: 5.46.1
+    devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^6.2.1
+        version: 6.2.1(svelte@5.46.1)(vite@7.3.0(@types/node@24.10.4)(tsx@4.21.0))
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.10.4
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.2.4
+        version: 7.3.0(@types/node@24.10.4)(tsx@4.21.0)
+
+  apps/amateur-music-timbre-theory:
+    dependencies:
+      '@mlt/amateur-music-theory-ui':
+        specifier: workspace:*
+        version: link:../../packages/amateur-music-theory-ui
+      svelte:
+        specifier: ^5.46.1
+        version: 5.46.1
+    devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: ^6.2.1
+        version: 6.2.1(svelte@5.46.1)(vite@7.3.0(@types/node@24.10.4)(tsx@4.21.0))
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.10.4
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.2.4
+        version: 7.3.0(@types/node@24.10.4)(tsx@4.21.0)
+
   apps/amateur-music-theory:
     dependencies:
       '@mlt/amateur-music-theory-ui':
@@ -118,6 +184,9 @@ importers:
 
   apps/hub:
     dependencies:
+      '@mlt/amateur-music-arranging-theory-ui':
+        specifier: workspace:*
+        version: link:../../packages/amateur-music-arranging-theory-ui
       '@mlt/motion-preference':
         specifier: workspace:*
         version: link:../../packages/motion-preference
@@ -261,6 +330,25 @@ importers:
       vite:
         specifier: ^6.3.5
         version: 6.4.1(@types/node@24.10.4)(tsx@4.21.0)
+
+  packages/amateur-music-arranging-theory-ui:
+    dependencies:
+      '@mlt/amateur-music-theory-ui':
+        specifier: workspace:*
+        version: link:../amateur-music-theory-ui
+    devDependencies:
+      svelte:
+        specifier: ^5.46.1
+        version: 5.46.1
+      svelte-check:
+        specifier: ^4.0.0
+        version: 4.3.5(picomatch@4.0.3)(svelte@5.46.1)(typescript@5.9.3)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.2.4
+        version: 7.3.0(@types/node@24.10.4)(tsx@4.21.0)
 
   packages/amateur-music-theory-ui:
     dependencies:

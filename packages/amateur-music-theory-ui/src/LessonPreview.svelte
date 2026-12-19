@@ -305,7 +305,7 @@
     white-space: nowrap;
   }
 
-  @media (max-width: 640px) {
+  @container (max-width: 640px) {
     .lesson-preview {
       grid-template-columns: minmax(0, 1fr);
     }

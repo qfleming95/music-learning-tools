@@ -38,6 +38,7 @@ export default defineConfig({
       '@mlt/compass-core',
       '@mlt/audiationer-trainer-core',
       '@mlt/audiationer-trainer-ui',
+      '@mlt/amateur-music-arranging-theory-ui',
       '@mlt/amateur-music-theory-ui',
       '@mlt/visual-metronome-ui',
       '@mlt/pitch-utils',
@@ -79,9 +80,13 @@ export default defineConfig({
         'singing-trainer': resolve(root, 'singing-trainer/index.html'),
         'diatonic-compass': resolve(root, 'diatonic-compass/index.html'),
         'audiationer-trainer': resolve(root, 'audiationer-trainer/index.html'),
+        'amateur-music-arranging-theory': resolve(root, 'amateur-music-arranging-theory/index.html'),
+        'amateur-music-rhythm-theory': resolve(root, 'amateur-music-rhythm-theory/index.html'),
+        'amateur-music-timbre-theory': resolve(root, 'amateur-music-timbre-theory/index.html'),
         'amateur-music-theory': resolve(root, 'amateur-music-theory/index.html'),
         'visual-metronome': resolve(root, 'visual-metronome/index.html'),
         'grand-frequency-staff': resolve(root, 'grand-frequency-staff/index.html'),
+        'gfs-2': resolve(root, 'gfs-2/index.html'),
       },
       output: {
         manualChunks(id) {

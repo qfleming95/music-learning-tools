@@ -6,6 +6,9 @@ It serves:
 - `/` (launcher/home)
 - `/student-notation/`
 - `/amateur-music-theory/`
+- `/amateur-music-arranging-theory/`
+- `/amateur-music-rhythm-theory/`
+- `/amateur-music-timbre-theory/`
 - `/singing-trainer/`
 - `/diatonic-compass/`
 - `/visual-metronome/`

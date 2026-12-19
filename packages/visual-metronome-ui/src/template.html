@@ -1,100 +1,77 @@
-<div id="page" class="visual-metronome">
-  <div class="vm-homebar">
-    <a data-route="" href="/" class="vm-home-button" aria-label="Return to the Music Learning Tools home page">
-      <span class="vm-home-icon" aria-hidden="true">
-        <span class="vm-home-glyph"></span>
-      </span>
-      <span class="vm-home-copy">
-        <span class="vm-home-kicker">Music Learning Tools</span>
-        <span class="vm-home-title">Home</span>
-      </span>
+<div id="page" class="vm">
+  <header>
+    <a aria-label="Music Learning Tools home" title="Home" href="/">
+      <svg viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>
     </a>
-  </div>
-
-  <main class="vm-main">
-    <section class="vm-stage-card">
-      <div class="vm-stage-topbar">
-        <div>
-          <p class="vm-stage-label">Visualization</p>
-          <h2 id="visual-mode-title">Arc Bounce</h2>
+    <h1>Visual Metronome</h1>
+    <button id="customize" aria-label="Visual settings" title="Visual settings">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>
+      <span>Visual settings</span>
+    </button>
+  </header>
+  <main>
+    <section class="studio" aria-label="Visualization">
+      <div class="stage">
+        <div class="top">
+          <h2 id="visual-mode-title"></h2>
+          <span id="tempo"></span>
+          <button id="focus" aria-pressed="false" title="Focus mode (F)" aria-label="Focus mode">
+            <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </button>
         </div>
-        <div class="vm-readout">
-          <span id="hud-tempo" class="chip">60 BPM</span>
-          <span id="hud-subdivision" class="chip">1 microbeat</span>
-        </div>
+        <canvas aria-describedby="hint"></canvas>
+        <div id="meter" aria-hidden="true"></div>
+        <p id="hint"></p>
       </div>
-
-      <div class="vm-stage" id="canvas-container">
-        <canvas id="metronome-canvas" aria-label="Metronome visualization canvas"></canvas>
-      </div>
-
-      <div class="vm-mode-switch" role="radiogroup" aria-label="Visualization mode">
-        <button class="mode-toggle selected" data-mode="arc" aria-pressed="true">Arc Bounce</button>
-        <button class="mode-toggle" data-mode="pendulum" aria-pressed="false">Pendulum</button>
-        <button class="mode-toggle" data-mode="orbit" aria-pressed="false">Orbit Pulse</button>
-      </div>
+      <div id="modes" role="group" aria-label="Visualization style"></div>
     </section>
-
-    <aside class="vm-controls" aria-label="Metronome controls">
-      <section class="control-card">
-        <h3>Tempo & Sound</h3>
-        <div class="control-row">
-          <button id="start-stop" class="cta">Start</button>
-          <button id="tap-tempo">Tap Tempo</button>
+    <aside aria-label="Controls">
+      <section class="transport">
+        <div class="adjust">
+          <button id="minus" aria-label="Decrease tempo">−</button>
+          <label><select id="bpm-select" aria-label="Beats per minute"></select>BPM</label>
+          <button id="plus" aria-label="Increase tempo">+</button>
         </div>
-        <div class="control-row inline">
-          <label for="bpm-select">BPM</label>
-          <button id="bpm-minus" aria-label="Decrease BPM">-</button>
-          <select id="bpm-select" aria-label="Beats per minute"></select>
-          <button id="bpm-plus" aria-label="Increase BPM">+</button>
-        </div>
-        <div class="control-row inline">
-          <label for="sound-select">Sound</label>
-          <select id="sound-select" aria-label="Select metronome sound"></select>
-        </div>
-        <div class="control-row inline">
-          <label for="volume-slider">Volume</label>
-          <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.25" />
+        <input type="range" id="speed" aria-label="Tempo" min="1" max="420">
+        <div class="actions">
+          <button id="play"></button>
+          <button id="tap" title="Tap repeatedly to set tempo (T)">Tap tempo</button>
         </div>
       </section>
-
-      <section class="control-card">
-        <h3>Subdivision</h3>
-        <div class="control-row inline">
-          <label for="microbeats-toggle">Microbeats</label>
-          <div id="microbeats-toggle" aria-label="Microbeat subdivisions">
-            <button data-value="1" class="microbeat-toggle selected">1</button>
-            <button data-value="2" class="microbeat-toggle">2</button>
-            <button data-value="3" class="microbeat-toggle">3</button>
-            <button data-value="4" class="microbeat-toggle">4</button>
+      <section class="rhythm">
+        <label>Beats per bar <select id="beats"></select></label>
+        <div class="row">Subdivisions
+          <div id="microbeats-toggle" role="group" aria-label="Pulses per beat">
+            <button data-value="1">1</button><button data-value="2">2</button>
+            <button data-value="3">3</button><button data-value="4">4</button>
           </div>
         </div>
+        <label>Accent first beat<input type="checkbox" id="accent"></label>
       </section>
-
-      <section class="control-card">
-        <h3>Visual Settings</h3>
-        <div class="control-row inline">
-          <span>Ball Size</span>
-          <button id="ball-size-decrease">-</button>
-          <button id="ball-size-increase">+</button>
+      <section class="sound">
+        <label>Click sound<select id="voice"></select></label>
+        <div class="row">
+          <button id="mute" aria-label="Mute" aria-pressed="false">
+            <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+          </button>
+          <input type="range" min="0" max="100" id="volume" aria-label="Volume">
+          <output for="volume"></output>
         </div>
-        <div class="control-row inline">
-          <span>Path Height</span>
-          <button id="path-height-decrease">-</button>
-          <button id="path-height-increase">+</button>
-        </div>
-        <div class="control-row">
-          <button id="toggle-path">Show Guide</button>
-          <button id="flash-toggle">Flash: Off</button>
-        </div>
-        <div class="control-row inline color-row">
-          <label for="left-bar-color">Left</label>
-          <input type="color" id="left-bar-color" value="#2196F3" />
-          <label for="right-bar-color">Right</label>
-          <input type="color" id="right-bar-color" value="#4CAF50" />
-        </div>
-        <p class="control-hint">Shortcuts: Space start/stop, Up/Down BPM, 1-3 modes, M cycle.</p>
       </section>
     </aside>
   </main>
+  <footer><kbd>Space</kbd> Start / stop <kbd>↑ ↓</kbd> Tempo <kbd>1–8</kbd> Views <kbd>F</kbd> Focus <kbd>T</kbd> Tap</footer>
+  <dialog aria-labelledby="options-title">
+    <form method="dialog">
+      <h2 id="options-title">Visual settings</h2>
+      <label>Primary color<input id="primary" type="color"></label>
+      <label>Secondary color<input id="secondary" type="color"></label>
+      <label>Marker size<input id="size" type="range" min="12" max="150"></label>
+      <label>Path height<input id="height" type="range" min="20" max="360"></label>
+      <label>Guides<input type="checkbox" id="toggle-path"></label>
+      <label>Beat flash<input type="checkbox" id="flash"></label>
+      <small>Path height adjusts Skipping Stones, Pendulum, Orbit Pulse and Bloom. Guides and markers vary by view.</small>
+      <button>Done</button>
+    </form>
+  </dialog>
 </div>

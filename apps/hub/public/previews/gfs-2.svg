@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540" width="720" height="540" font-family="system-ui, sans-serif">
+  <title>GFS 2 comparison of the harmonics of C4 on flute, clarinet and baritone sax</title>
+  <defs>
+    <pattern id="lines" width="720" height="22" patternUnits="userSpaceOnUse" y="14">
+      <path d="M0 0h720" stroke="#28394a" stroke-width="2"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".08" stop-color="#fff"/>
+      <stop offset=".78" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="amplitude" maskContentUnits="objectBoundingBox">
+      <rect width="1" height="1" fill="url(#fade)"/>
+    </mask>
+    <path id="band" mask="url(#amplitude)" d="M0 0Q7-7 15-6T60-5T125-4Q150-5 170 0Q150 5 125 4T60 5T15 6Q7 7 0 0Z"/>
+    <path id="play" d="M0 -10L16 0 0 10Z"/>
+  </defs>
+  <rect width="720" height="540" fill="#0e1925"/>
+  <path fill="#182737" d="M0 0h720v136H0zM0 136h92v404H0zM644 136h76v404h-76z"/>
+  <rect x="92" y="136" width="552" height="404" fill="url(#lines)"/>
+  <g font-weight="600">
+    <rect x="22" y="18" width="102" height="48" rx="10" fill="#253d51"/>
+    <text x="73" y="53" font-size="34" fill="#8ee3d1" text-anchor="middle">C4</text>
+    <text x="145" y="52" font-size="29" fill="#edf3fc">261.63 Hz</text>
+    <text x="694" y="51" font-size="27" text-anchor="end" fill="#ffca7b">H2  /  523.25 Hz</text>
+  </g>
+  <path d="M92 84V540M276 84V540M460 84V540M644 84V540" stroke="#37495d" stroke-width="2"/>
+  <path d="M92 388H644" stroke="#ffc878" stroke-width="30" opacity=".10"/>
+  <path d="M92 388H644" stroke="#ffc878" stroke-dasharray="6 5" opacity=".7"/>
+  <g font-size="24" font-weight="600">
+    <g fill="#68dbbd">
+      <path d="M93 84h182" stroke="#68dbbd" stroke-width="5"/>
+      <use href="#play" x="128" y="112"/><text x="157" y="121">Flute</text>
+      <use href="#band" x="99" y="476"/><use href="#band" x="99" y="337" opacity=".48"/>
+      <use href="#band" x="99" y="300" opacity=".28"/><use href="#band" x="99" y="272" opacity=".13"/>
+    </g>
+    <g fill="#64d2ee">
+      <path d="M277 84h182" stroke="#64d2ee" stroke-width="5"/>
+      <use href="#play" x="298" y="112"/><text x="327" y="121">Clarinet</text>
+      <use href="#band" x="283" y="476"/><use href="#band" x="283" y="337"/>
+      <use href="#band" x="283" y="300" opacity=".15"/><use href="#band" x="283" y="272" opacity=".77"/>
+      <use href="#band" x="283" y="248" opacity=".19"/><use href="#band" x="283" y="229" opacity=".6"/>
+      <use href="#band" x="283" y="197" opacity=".44"/><use href="#band" x="283" y="172" opacity=".23"/>
+    </g>
+    <g fill="#f89b8a">
+      <path d="M461 84h182" stroke="#f89b8a" stroke-width="5"/>
+      <use href="#play" x="480" y="112"/><text x="509" y="121">Bari sax</text>
+      <use href="#band" x="467" y="476"/><use href="#band" x="467" y="337"/>
+      <use href="#band" x="467" y="300" opacity=".93"/><use href="#band" x="467" y="272" opacity=".81"/>
+      <use href="#band" x="467" y="248" opacity=".77"/><use href="#band" x="467" y="229" opacity=".72"/>
+      <use href="#band" x="467" y="212" opacity=".69"/><use href="#band" x="467" y="197" opacity=".61"/>
+      <use href="#band" x="467" y="184" opacity=".5"/><use href="#band" x="467" y="172" opacity=".41"/>
+      <use href="#band" x="467" y="161" opacity=".34"/>
+    </g>
+    <g fill="#ffc878">
+      <use href="#band" x="99" y="388" opacity=".7"/><use href="#band" x="283" y="388" opacity=".32"/><use href="#band" x="467" y="388"/>
+    </g>
+    <g fill="#abbfd2" text-anchor="middle">
+      <text x="46" y="484" fill="#ffca7b">C4</text><text x="46" y="396">C5</text><text x="46" y="345">G5</text>
+      <text x="46" y="308">C6</text><text x="46" y="220">C7</text>
+      <text x="682" y="484">H1</text><text x="682" y="396" fill="#ffca7b">H2</text><text x="682" y="345">H3</text>
+      <text x="682" y="308">H4</text><text x="682" y="256">H6</text><text x="682" y="220">H8</text>
+      <text x="682" y="169">H12</text>
+    </g>
+  </g>
+  <path d="M151 136v404m184 0V136m184 0v404" stroke="#e1f4ff" stroke-width="2" opacity=".32"/>
+  <g fill="#101923" stroke="#ffca7b" stroke-width="4">
+    <circle cx="151" cy="388" r="8"/><circle cx="335" cy="388" r="8"/><circle cx="519" cy="388" r="8"/>
+  </g>
+</svg>

@@ -1,0 +1,1 @@
+import"./modulepreload-polyfill-B5Qt9EMX.js";import{a as m}from"./starterTheory-CjneDEeh.js";import"./TheoryPortalHeader-BzesIwzn.js";import"./disclose-version-CwTqWrFa.js";import"./snippet-C8EL1DAN.js";import"./props-VuOYp_VU.js";import"./defaultAssets-guSaiyU9.js";import"./index-CbhtD9W9.js";const t=document.getElementById("app");t&&m(t);

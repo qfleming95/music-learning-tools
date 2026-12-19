@@ -1,0 +1,22 @@
+{
+  "name": "amateur-music-timbre-theory",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Amateur Music Theory: Timbre standalone app shell",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "pnpm --filter @mlt/amateur-music-theory-ui run typecheck"
+  },
+  "dependencies": {
+    "@mlt/amateur-music-theory-ui": "workspace:*",
+    "svelte": "^5.46.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@types/node": "^24.10.1",
+    "typescript": "~5.9.3",
+    "vite": "^7.2.4"
+  }
+}

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import HomeSection from './HomeSection.svelte';
+  import TonalSection from './TonalSection.svelte';
   import PitchLessonScene from './PitchLessonScene.svelte';
   import PitchLesson14Section from './PitchLesson14Section.svelte';
   import type { LessonSceneProps } from './lessonScene';
@@ -9,4 +11,4 @@
       ? 'scale-building' : section?.code}-${props.resetSignal ?? 0}`);
 </script>
 
-<PitchLessonScene {...props} {sectionKey} sectionComponent={PitchLesson14Section} />
+<PitchLessonScene {...props} {sectionKey} sectionComponent={props.lesson.code === '2.1' ? PitchLesson14Section : props.lesson.code === '2.2' ? HomeSection : TonalSection} />

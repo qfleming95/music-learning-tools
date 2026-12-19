@@ -1,3 +1,4 @@
+import { tonalLessons } from './tonalLessons';
 import type { LessonAvatarCharacter } from './lessonAvatar';
 import { harmonyLessonSeeds } from './harmonyIntervals';
 
@@ -21,7 +22,7 @@ export type LessonDefinition = {
 };
 
 const lessonSectionOverrides: Record<string, LessonSectionSeed[]> = {
-  ...Object.fromEntries(harmonyLessonSeeds.map(lesson => [lesson.code, lesson.sections])),
+  ...Object.fromEntries([...tonalLessons, ...harmonyLessonSeeds].map(lesson => [lesson.code, lesson.sections])),
   '1.1': [
     {
       id: 'lines-spaces',
@@ -138,16 +139,19 @@ const lessonSeeds: Array<Pick<LessonDefinition, 'code' | 'title' | 'body'> & { t
   },
   {
     code: '1.4',
+    trail: ['Intervals I'],
     title: 'Intervals: Minor 2nds',
     body: 'Introduces intervals, unison, and minor 2nds through listening and note placement.',
   },
   {
     code: '1.5',
+    trail: ['Intervals I'],
     title: 'Intervals: Major 2nds',
     body: 'Build major 2nds above and below a reference pitch.',
   },
   {
     code: '1.6',
+    trail: ['Intervals I'],
     title: 'Practice: Unisons, Minor 2nds, Major 2nds',
     body: 'Practice unisons and seconds in three phases, from placing pitches above and below to choosing their position in time.',
   },
@@ -157,12 +161,15 @@ const lessonSeeds: Array<Pick<LessonDefinition, 'code' | 'title' | 'body'> & { t
     trail: ['The Diatonic Scale'],
     body: 'Find the major and minor 2nds in a diatonic scale, then build scales from C and F.',
   },
+  ...tonalLessons.map(({ code, title, body }) => ({
+    code, title, body, trail: [code === '2.4' ? 'Digital Patterns' : 'The Diatonic Scale'],
+  })),
   ...harmonyLessonSeeds,
 ];
 
 export const lessonDefinitions: LessonDefinition[] = lessonSeeds.map((lesson) => ({
   ...lesson,
-  trail: lesson.trail ?? ['Introduction'],
+  trail: lesson.trail ?? ['Pitch Grid Introduction'],
   sections: lessonSectionOverrides[lesson.code].map((section, index) => ({
     ...section,
     code: `${lesson.code}.${index + 1}`,

@@ -34,7 +34,7 @@
 
 {#if section}
   {#key sectionKey ?? `${section.code}-${resetSignal}`}
-    <Section {section} {isPlaying} {volume} {ensureAudioContext}
+    <Section {section} {isPlaying} {volume} {ensureAudioContext} hasRunningAudio={() => context?.state === 'running'}
       onComplete={currentStep === lesson.sections.length ? onLessonComplete : onSectionComplete} />
   {/key}
 {/if}

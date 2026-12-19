@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { appCards } from './lib/apps';
+  import { appCards, theoryCards, type AppCard } from './lib/apps';
   import { onMount } from 'svelte';
   import { getMotionState, setMotionPreference, watchMotionPreference, type MotionPreference } from '@mlt/motion-preference';
 
@@ -16,6 +16,44 @@
     preferenceSaved = setMotionPreference(preference);
   }
 </script>
+
+{#snippet appCard(app: AppCard, index: number, isTheory: boolean)}
+  <article class="card" class:card--theory={isTheory} style={`--card-accent: ${app.accent}; --card-delay: ${index * 90}ms;`}>
+    <div class="card-header">
+      <h2><a class="tool-text-link" href={app.href}>{app.name}</a></h2>
+    </div>
+    <a class="preview-link" href={app.href} aria-label={`Open ${app.name}`}>
+      <div class="preview" class:preview--starter={typeof app.preview !== 'string'}>
+        {#if typeof app.preview === 'string'}
+          <img
+            src={app.preview}
+            alt={`${app.name} preview`}
+            loading="lazy"
+            decoding="async"
+            width="1200"
+            height="900"
+          />
+        {:else}
+          <span class="preview-starter-topic" aria-hidden="true">{app.preview.starterTopic}</span>
+        {/if}
+      </div>
+    </a>
+    {#if app.description}
+      <p class="description"><a class="tool-text-link" href={app.href}>{app.description}</a></p>
+    {/if}
+    {#if app.tags?.length}
+      <div class="tags">
+        {#each app.tags as tag}
+          <span class="tag">{tag}</span>
+        {/each}
+        <span class="status" aria-hidden="true"></span>
+      </div>
+    {/if}
+    <a class="launch is-hidden" href={app.href}>
+      Open
+    </a>
+  </article>
+{/snippet}
 
 <main class="hub">
   <header class="hero">
@@ -44,34 +82,18 @@
   </header>
 
   <section class="cards" aria-label="Apps">
+    <div class="theory-cards" role="group" aria-label="Amateur Music Theory">
+      {#each theoryCards as app, index (app.id)}
+        <div class="theory-card-slot">
+          {@render appCard(app, index, true)}
+        </div>
+      {/each}
+    </div>
+
+    <hr class="cards-divider" />
+
     {#each appCards as app, index}
-      <article class="card" style={`--card-accent: ${app.accent}; --card-delay: ${index * 90}ms;`}>
-        <div class="card-header">
-          <h2><a class="tool-text-link" href={app.href}>{app.name}</a></h2>
-        </div>
-        <a class="preview-link" href={app.href} aria-label={`Open ${app.name}`}>
-          <div class="preview">
-            <img
-              src={app.preview}
-              alt={`${app.name} preview`}
-              loading="lazy"
-              decoding="async"
-              width="1200"
-              height="900"
-            />
-          </div>
-        </a>
-        <p class="description"><a class="tool-text-link" href={app.href}>{app.description}</a></p>
-        <div class="tags">
-          {#each app.tags as tag}
-            <span class="tag">{tag}</span>
-          {/each}
-          <span class="status" aria-hidden="true"></span>
-        </div>
-        <a class="launch is-hidden" href={app.href}>
-          Open
-        </a>
-      </article>
+      {@render appCard(app, theoryCards.length + index, false)}
     {/each}
   </section>
 </main>

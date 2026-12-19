@@ -1,15 +1,46 @@
 export type AppCard = {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   href: string;
-  preview: string;
-  tags: string[];
+  preview: string | { starterTopic: string };
+  tags?: string[];
   accent: string;
 };
 
 const baseUrl = import.meta.env.BASE_URL;
 const withBase = (path: string) => `${baseUrl}${path.replace(/^\/+/, '')}`;
+
+export const theoryCards: AppCard[] = [
+  {
+    id: 'amateur-music-theory',
+    name: 'Amateur Music Theory: Pitch',
+    href: withBase('amateur-music-theory/'),
+    preview: withBase('previews/amateur-music-theory.png'),
+    accent: '#e38b4a',
+  },
+  {
+    id: 'amateur-music-arranging-theory',
+    name: 'Amateur Music Theory: Arranging',
+    href: withBase('amateur-music-arranging-theory/'),
+    preview: { starterTopic: 'Arranging Foundations' },
+    accent: '#8faedb',
+  },
+  {
+    id: 'amateur-music-rhythm-theory',
+    name: 'Amateur Music Theory: Rhythm',
+    href: withBase('amateur-music-rhythm-theory/'),
+    preview: { starterTopic: 'Rhythm Foundations' },
+    accent: '#83b79a',
+  },
+  {
+    id: 'amateur-music-timbre-theory',
+    name: 'Amateur Music Theory: Timbre',
+    href: withBase('amateur-music-timbre-theory/'),
+    preview: { starterTopic: 'Timbre Foundations' },
+    accent: '#b79acb',
+  },
+];
 
 export const appCards: AppCard[] = [
   {
@@ -31,13 +62,13 @@ export const appCards: AppCard[] = [
     accent: '#da7e9b',
   },
   {
-    id: 'simple-notation',
-    name: 'Simple Notation',
-    description: 'A scrolling musical sketchpad to watch and play along with.',
-    href: withBase('simple-notation/'),
-    preview: withBase('previews/simple-notation.png'),
-    tags: ['Sketchpad'],
-    accent: '#4d9b7f',
+    id: 'audiationer-trainer',
+    name: 'Audiationer Trainer',
+    description: 'Hear musical relationships through degrees, melodies, and chords.',
+    href: withBase('audiationer-trainer/'),
+    preview: withBase('previews/audiationer-trainer.png'),
+    tags: ['Ear training'],
+    accent: '#27b6a1',
   },
   {
     id: 'diatonic-compass',
@@ -49,13 +80,13 @@ export const appCards: AppCard[] = [
     accent: '#27b6a1',
   },
   {
-    id: 'audiationer-trainer',
-    name: 'Audiationer Trainer',
-    description: 'Hear musical relationships through degrees, melodies, and chords.',
-    href: withBase('audiationer-trainer/'),
-    preview: withBase('previews/audiationer-trainer.png'),
-    tags: ['Ear training'],
-    accent: '#27b6a1',
+    id: 'simple-notation',
+    name: 'Simple Notation',
+    description: 'A scrolling musical sketchpad to watch and play along with.',
+    href: withBase('simple-notation/'),
+    preview: withBase('previews/simple-notation.png'),
+    tags: ['Sketchpad'],
+    accent: '#4d9b7f',
   },
   {
     id: 'visual-metronome',
@@ -65,15 +96,6 @@ export const appCards: AppCard[] = [
     preview: withBase('previews/visual-metronome.png'),
     tags: ['Visual'],
     accent: '#829ae9',
-  },
-  {
-    id: 'amateur-music-theory',
-    name: 'Amateur Music Theory',
-    description: "A growing library of interactive music theory lessons that don't require you to read traditional music.",
-    href: withBase('amateur-music-theory/'),
-    preview: withBase('previews/amateur-music-theory.png'),
-    tags: ['Lessons', 'Theorry'],
-    accent: '#e38b4a',
   },
   {
     id: 'boomwhacker-video-builder',
@@ -92,5 +114,14 @@ export const appCards: AppCard[] = [
     preview: withBase('previews/grand-frequency-staff.png'),
     tags: ['Visual'],
     accent: '#8fa9ff',
+  },
+  {
+    id: 'gfs-2',
+    name: 'GFS 2',
+    description: 'Compare instruments on the same pitch and hear how each harmonic shapes their sound.',
+    href: withBase('gfs-2/'),
+    preview: withBase('previews/gfs-2.svg'),
+    tags: ['Visual', 'Ear training'],
+    accent: '#66d6c4',
   },
 ];

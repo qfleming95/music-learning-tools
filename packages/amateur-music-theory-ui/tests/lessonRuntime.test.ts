@@ -381,7 +381,7 @@ test('lesson placements snap to two-column circle positions and the nearest pitc
 });
 
 test('the curriculum splits simple and chromatic pitch naming into separate lessons', () => {
-  assert.deepEqual(lessonDefinitions.map((lesson) => lesson.code), ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '3.1', '3.3', '3.4']);
+  assert.deepEqual(lessonDefinitions.map((lesson) => lesson.code), ['1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '2.2', '2.3', '2.4', '3.1', '3.3', '3.4']);
   const [, simple, chromatic] = lessonDefinitions;
   assert.equal(simple.title, 'Naming Simple Pitches');
   assert.deepEqual(simple.sections.slice(2).map(section => [section.code, section.id]), [

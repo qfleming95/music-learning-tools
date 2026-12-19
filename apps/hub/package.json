@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@mlt/motion-preference": "workspace:*",
+    "@mlt/amateur-music-arranging-theory-ui": "workspace:*",
     "@mlt/amateur-music-theory-ui": "workspace:*",
     "@mlt/grand-frequency-staff-ui": "workspace:*",
     "@mlt/diatonic-compass-ui": "workspace:*",

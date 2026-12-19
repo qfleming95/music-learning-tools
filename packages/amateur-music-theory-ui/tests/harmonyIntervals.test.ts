@@ -22,7 +22,7 @@ import {
 const questions = (plan: IntervalPlan) => plan.cues.flatMap(cue => cue.steps)
   .filter(step => step.kind === 'question').map(step => step.question);
 
-test('all three Harmony lessons register playable, uniquely seekable sections', () => {
+test('Intervals II and III lessons register playable, uniquely seekable sections', () => {
   assert.deepEqual(harmonyLessonSeeds.map(lesson => [lesson.title, lesson.sections.length]), [
     ['Intervals: Major, Minor 3rds', 7],
     ['Intervals: 4ths, Tritones, and 5ths', 7],
@@ -31,7 +31,7 @@ test('all three Harmony lessons register playable, uniquely seekable sections', 
   for (const seed of harmonyLessonSeeds) {
     const registered = lessonDefinitions.find(lesson => lesson.code === seed.code)!;
     assert.equal(registered.title, seed.title);
-    assert.deepEqual(registered.trail, ['Harmony']);
+    assert.deepEqual(registered.trail, [seed.code === '3.1' ? 'Intervals II' : 'Intervals III']);
     assert.deepEqual(registered.sections.map(section => section.code), seed.sections.map((_, index) => `${seed.code}.${index + 1}`));
     for (const section of registered.sections) {
       const plan = harmonyIntervalPlans[section.id];
@@ -44,13 +44,25 @@ test('all three Harmony lessons register playable, uniquely seekable sections', 
     }
   }
   const harmony = topLevelOutline.find(row => row.id === 'harmony')!.children!;
-  assert.deepEqual(harmony.map(row => row.code), ['3.1', '3.2', '3.3', '3.4']);
-  assert.deepEqual(harmony.filter(row => row.available === false).map(row => [row.code, row.title]), [
-    ['3.2', '3-Note Chords: Major & Minor'],
+  assert.deepEqual(harmony.map(row => row.code), ['3.1']);
+  const chords = topLevelOutline.find(row => row.id === 'chords-i')!;
+  assert.equal(chords.title, 'Simple 3-Note Chords');
+  assert.deepEqual(chords.children.map(row => [row.code, row.title, row.available]), [
+    ['3.2', '3-Note Chords: Major & Minor', false],
   ]);
+  assert.deepEqual(topLevelOutline.find(row => row.id === 'intervals-iii')!.children.map(row => row.code), ['3.3', '3.4']);
+  assert.deepEqual(topLevelOutline.find(row => row.id === 'counterpoint')!.children, []);
   const diatonic = topLevelOutline.find(row => row.id === 'diatonic-scale')!.children!;
-  assert.deepEqual(diatonic.filter(row => row.available === false).map(row => row.code), ['2.2', '2.3', '2.4']);
-  assert.ok(topLevelOutline.find(row => row.id === 'pitch-introduction')!.children!.every(row => row.code!.startsWith('1.')));
+  assert.deepEqual(diatonic.filter(row => row.available).map(row => row.code), ['2.1', '2.2', '2.3']);
+  const melody = topLevelOutline.find(row => row.id === 'melody')!;
+  assert.deepEqual(melody.children.map(row => row.code), ['2.4']);
+  const listed = topLevelOutline.flatMap(topic => topic.children.filter(row => row.available).map(row => row.code));
+  assert.deepEqual(listed.sort(), lessonDefinitions.map(lesson => lesson.code).sort());
+  assert.deepEqual(topLevelOutline.slice(0, 3).map(topic => topic.title), [
+    'Pitch Grid Introduction', 'Intervals I', 'The Diatonic Scale',
+  ]);
+  assert.deepEqual(topLevelOutline[0].children.map(row => row.code), ['1.1', '1.2', '1.3']);
+  assert.deepEqual(topLevelOutline[1].children.map(row => row.code), ['1.4', '1.5', '1.6']);
 });
 
 test('every authored answer has the requested upward distance, spelling, and visible range', () => {
